@@ -1,0 +1,820 @@
+<title>Premyera Cinema</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+/* VOICE occasion: the box office of a premiere-first cinema chain
+   IDEA a cinema lobby: lit posters, a hall seat map, a paper ticket stub you keep
+   PICTURE generated poster art for every film; the featured premiere fills the hero
+   COLOUR warm black or ivory ground, velvet crimson leads, ticket paper, teal marks your seats
+   TYPE Unbounded 800 display + Onest text, both with Cyrillic for RU
+   LAYOUT laptop: hero band, then dates + filters + two-column session cards; phone: hero, dates, one column */
+:root{color-scheme:light dark;--bg:light-dark(#f6f0e8,#100a0c);--panel:light-dark(#fffaf3,#1a1114);--panel2:light-dark(#efe4d7,#25181c);--ink:light-dark(#1b1113,#f4ebe2);--mute:light-dark(#6a585a,#ad9b98);--line:light-dark(#e0d1c3,#35262b);--red:light-dark(#b8152c,#ec3a51);--teal:light-dark(#0a857a,#33cdbe);--held:light-dark(#b06d12,#eeae48);--seat:light-dark(#d8c8b8,#3d2d32);--sold:light-dark(#ece2d7,#1d1417);--paper:#f4e9d6;--pink:#1c1214;--g:max(5vw,16px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Onest,system-ui,sans-serif;overflow-x:clip;margin:0}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:40}
+h1,h2,h3{font-family:Unbounded,Onest,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,.chip:focus-visible,.tm:focus-visible,.seat:focus-visible,.date:focus-visible,.ib:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.btn.ghost{background:transparent;border:1.5px solid currentColor;color:inherit}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;flex:none}
+.ib svg{width:18px;height:18px}
+/* header */
+.hd{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.hdi{display:flex;align-items:center;gap:18px;min-height:68px;max-width:1240px;margin:auto}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 21px Unbounded,sans-serif;letter-spacing:-.03em;flex:none}
+.logo svg{width:34px;height:26px}
+.nav{display:flex;gap:4px;flex:1}
+.nav a{padding:10px 12px;border-radius:10px;text-decoration:none;font-weight:500;white-space:nowrap}
+.nav a:hover{background:var(--panel2)}
+.tools{display:flex;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px color-mix(in srgb,var(--teal) 25%,transparent)}
+.langs{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.langs button{border:0;background:none;padding:6px 10px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;min-height:32px}
+.langs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tk{position:relative}
+.tk b{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;display:grid;place-items:center;padding:0 5px}
+.citysel{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:0 12px;min-height:38px;font-size:14px}
+@media(max-width:900px){.hdi{flex-wrap:wrap;gap:6px 10px;padding-top:8px;min-height:0}.nav a{padding:8px 10px}.nav{order:3;flex:0 0 100%;overflow-x:auto;scrollbar-width:none}.tools{margin-left:auto}.citysel,.pill.on{display:none}}
+/* hero */
+.hero{position:relative;background:#140b0e;color:#fff}
+.htrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.htrack::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;position:relative;height:clamp(470px,66vh,620px);overflow:hidden}
+.slide>svg{position:absolute;inset:0;width:100%;height:100%}
+.slide::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,7,9,.94),rgba(14,7,9,.55) 48%,rgba(14,7,9,0) 78%),linear-gradient(0deg,rgba(14,7,9,.8),transparent 40%)}
+.copy{position:absolute;inset:auto 0 0 0;z-index:1;padding:0 max(5vw,16px) 84px}
+.copy>div{max-width:1240px;margin:auto}
+.copy .in{max-width:600px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--red);color:#fff;font-size:13px;font-weight:600}
+.badge.alt{background:rgba(255,255,255,.16)}
+.hero h1{font-size:clamp(36px,5.4vw,66px);font-weight:800;margin:14px 0 12px}
+.hero p{margin:0 0 18px;color:rgba(255,255,255,.82);max-width:52ch}
+.hmeta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:rgba(255,255,255,.75);margin-bottom:16px}
+.cd{display:flex;gap:8px;margin:0 0 20px}
+.cd div{min-width:66px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);text-align:center}
+.cd b{display:block;font:800 26px/1.1 Unbounded,sans-serif;font-variant-numeric:tabular-nums}
+.cd span{font-size:13px;color:rgba(255,255,255,.7)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.hero .btn.ghost{color:#fff}
+.hnav{position:absolute;z-index:2;bottom:22px;right:max(5vw,16px);display:flex;align-items:center;gap:10px}
+.hnav .ib{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#fff}
+.dots{display:flex;gap:6px;margin-right:6px}
+.dots i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.35);transition:width .25s}
+.dots i.on{width:26px;background:#fff}
+@media(max-width:480px){.logo{font-size:18px;gap:8px}.logo svg{width:28px}.langs button{padding:6px 8px}.tools{gap:6px}}
+@media(max-width:640px){.slide>svg{right:auto;left:50%;width:auto;height:100%;transform:translateX(-70%)}.slide{height:620px}.slide::after{background:linear-gradient(0deg,rgba(14,7,9,.97) 38%,rgba(14,7,9,.2) 75%,rgba(14,7,9,0))}.copy{padding-bottom:80px}.cd div{min-width:0;flex:1}.hnav{left:max(5vw,16px);justify-content:flex-end}}
+/* listing */
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:18px}
+.head h2{font-size:clamp(28px,3.4vw,42px);font-weight:800}
+.dates{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:thin}
+.date{flex:0 0 auto;min-width:74px;padding:9px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-align:center;cursor:pointer;line-height:1.2}
+.date span{display:block;font-size:13px;color:var(--mute)}
+.date b{display:block;font:800 21px/1.25 Unbounded,sans-serif}
+.date.we span{color:var(--red)}
+.date[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.date[aria-pressed=true] span{color:rgba(255,255,255,.85)}
+.date:disabled{opacity:.4;cursor:not-allowed}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 22px}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--panel2);overflow-x:auto;max-width:100%}
+.chip{border:0;background:none;padding:0 16px;min-height:38px;border-radius:999px;cursor:pointer;font-weight:600;font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.sel,.search{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 12px;font-size:16px}
+.search{flex:1 1 200px;max-width:320px;margin-left:auto}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr));gap:16px}
+.card{display:grid;grid-template-columns:128px minmax(0,1fr);gap:18px;padding:14px;border-radius:20px;background:var(--panel);border:1px solid var(--line);align-items:start}
+.poster{display:block;position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--panel2)}
+.poster svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.age{position:absolute;top:7px;left:7px;background:rgba(0,0,0,.66);color:#fff;font-size:13px;font-weight:700;padding:1px 7px;border-radius:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tag{font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--panel2);color:var(--mute)}
+.tag.r{background:var(--red);color:#fff}
+.card h3{font-size:20px;font-weight:800;margin-bottom:6px}
+.card h3 a{text-decoration:none}
+.card h3 a:hover{color:var(--red)}
+.meta{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mute);font-size:14px;margin:0}
+.star{color:var(--red);font-weight:700}
+.cin{margin-top:14px}
+.cin h4{font-size:14px;font-weight:600;margin:0 0 7px}
+.cin h4 span{color:var(--mute);font-weight:400}
+.times{display:flex;flex-wrap:wrap;gap:7px}
+.tm{display:grid;gap:1px;padding:7px 11px 6px;border-radius:11px;border:1px solid var(--line);background:var(--bg);text-align:left;cursor:pointer;line-height:1.25}
+.tm b{font-size:17px;font-variant-numeric:tabular-nums}
+.tm small{font-size:13px;color:var(--mute);white-space:nowrap}
+.tm .lv{height:3px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}
+.tm .lv i{display:block;height:100%;background:var(--teal)}
+.tm.low .lv i{background:var(--red)}
+.tm.low small.l{color:var(--red);font-weight:600}
+.tm:hover:not(:disabled){border-color:var(--red)}
+.tm:disabled{opacity:.42;cursor:not-allowed}
+.empty{padding:48px 20px;text-align:center;border:1.5px dashed var(--line);border-radius:20px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:16px 0 0}
+@media(max-width:600px){.card{grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px}.card h3{font-size:17px}.search{max-width:none;margin-left:0}.tm{padding:6px 9px 5px}}
+/* events */
+.evs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.ev{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
+.ev .art{position:relative;aspect-ratio:16/9}
+.ev .art svg{position:absolute;inset:0;width:100%;height:100%}
+.ev .day{position:absolute;left:12px;bottom:12px;background:var(--paper);color:var(--pink);border-radius:12px;padding:6px 10px;text-align:center;line-height:1.1}
+.ev .day b{display:block;font:800 22px Unbounded,sans-serif}
+.ev .day span{font-size:13px;font-weight:600}
+.ev .bd{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.ev h3{font-size:18px;font-weight:800}
+.ev p{margin:0;color:var(--mute);font-size:15px}
+.ev .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:8px}
+.ev .row b{white-space:nowrap}
+/* soon */
+.soon{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.so{flex:0 0 clamp(160px,21vw,216px);scroll-snap-align:start}
+.so h3{font-size:16px;font-weight:800;margin:10px 0 2px}
+.so p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.so .btn{min-height:40px;padding:0 14px;font-size:14px;width:100%}
+.so .btn[aria-pressed=true]{background:var(--teal)}
+.navs{display:flex;gap:8px}
+/* cinemas */
+.cins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.cn{padding:22px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}
+.cn h3{font-size:20px;font-weight:800;margin-bottom:8px}
+.cn p{margin:0 0 4px;color:var(--mute);font-size:15px}
+.cn ul{list-style:none;padding:0;margin:14px 0 0;border-top:1px solid var(--line)}
+.cn li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cn li span{color:var(--mute);white-space:nowrap}
+.feat{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+/* footer */
+.ft{background:#140b0e;color:#e9dfd5}
+.ft .wrap{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:28px}
+.ft h4{margin:0 0 10px;font-size:15px;color:#fff}
+.ft p,.ft li{color:#b8a8a4;font-size:15px;margin:0 0 6px}
+.ft ul{list-style:none;padding:0;margin:0}
+.ft .logo{color:#fff;margin-bottom:12px}
+.ft .small{grid-column:1/-1;border-top:1px solid #33252a;padding-top:16px;font-size:14px}
+@media(max-width:760px){.ft .wrap{grid-template-columns:1fr 1fr}.ft .wrap>div:first-child{grid-column:1/-1}}
+/* film view */
+.fvh{position:relative;color:#fff;background:#140b0e;overflow:hidden}
+.fvh>svg{position:absolute;inset:0;width:100%;height:100%}
+.fvh::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,7,9,.95),rgba(14,7,9,.7) 50%,rgba(14,7,9,.2)),linear-gradient(0deg,rgba(14,7,9,.9),transparent 50%)}
+.fvi{position:relative;z-index:1;display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;align-items:end;max-width:1240px;margin:auto;padding-block:48px 40px}
+.fvi .poster{box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.fvi h1{font-size:clamp(32px,4.6vw,56px);font-weight:800;margin:12px 0}
+.fvi p{color:rgba(255,255,255,.82);margin:0 0 18px;max-width:60ch}
+.crumb{display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,.8);text-decoration:none;font-size:15px;margin-bottom:6px}
+.fvb{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;max-width:1240px;margin:auto}
+.fvb h2{font-size:24px;font-weight:800;margin-bottom:14px}
+.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 20px;margin:20px 0 0;padding-top:20px;border-top:1px solid var(--line)}
+.facts dt{color:var(--mute)}
+.facts dd{margin:0}
+.hallg{margin-top:14px;padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+@media(max-width:860px){.fvi{grid-template-columns:120px minmax(0,1fr);gap:18px;padding-block:28px}.fvb{grid-template-columns:1fr;gap:28px}}
+/* booking overlay */
+.ov{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
+.ovh{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top,0px)) max(5vw,16px) 10px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.ovt{flex:1;line-height:1.3}
+.ovt b{display:block;font:800 18px Unbounded,sans-serif;letter-spacing:-.02em}
+.ovt span{font-size:14px;color:var(--mute)}
+.steps{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--panel2);color:var(--mute);white-space:nowrap}
+.steps li.on{background:var(--ink);color:var(--bg)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:28px;max-width:1240px;margin:auto;padding:24px max(5vw,16px) 40px}
+.livebar{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-size:14px;color:var(--mute);margin-bottom:6px}
+.livebar .off{background:var(--mute);box-shadow:none}
+.hall{overflow-x:auto;padding:4px 0 14px}
+.hallin{width:max-content;min-width:100%;padding:0 6px}
+.scr{display:block;width:100%;max-width:640px;height:56px;margin:0 auto 18px}
+.rw{display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:6px}
+.rl{width:22px;text-align:center;font-size:13px;color:var(--mute);flex:none}
+.seat{width:var(--s);height:var(--s);flex:none;border:0;padding:0;border-radius:8px 8px 4px 4px;background:var(--seat);cursor:pointer;transition:transform .12s,background .12s}
+.seat:hover:not(:disabled){transform:translateY(-2px);background:color-mix(in srgb,var(--teal) 45%,var(--seat))}
+.seat.vip{background:color-mix(in srgb,var(--red) 30%,var(--seat))}
+.seat.love{width:calc(var(--s)*2 + 5px);background:color-mix(in srgb,var(--red) 50%,var(--seat))}
+.seat.gap{margin-left:calc(var(--s)*.85)}
+.seat.sold{background:var(--sold) linear-gradient(135deg,transparent 46%,var(--line) 46%,var(--line) 56%,transparent 56%);box-shadow:inset 0 0 0 1px var(--line);cursor:not-allowed}
+.seat.held{background:var(--held);cursor:not-allowed}
+.seat.mine{background:var(--teal);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--teal)}
+@media(prefers-reduced-motion:no-preference){.seat.mine{animation:pop .22s ease-out}}
+@keyframes pop{50%{transform:scale(1.18)}}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:16px;height:16px;border-radius:5px 5px 3px 3px;background:var(--seat)}
+.sum{position:sticky;top:88px;align-self:start;padding:20px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}
+.sum h3{font-size:18px;font-weight:800;margin-bottom:12px}
+.sl{list-style:none;padding:0;margin:0 0 12px}
+.sl li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.sl li b{white-space:nowrap;font-weight:600}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;width:32px;height:32px;border-radius:8px}
+.x:hover{background:var(--panel2);color:var(--red)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0}
+.tot b{font:800 24px Unbounded,sans-serif;white-space:nowrap}
+.hold{display:flex;align-items:center;gap:8px;font-size:14px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--held) 16%,transparent);margin-bottom:12px}
+.hold b{font-variant-numeric:tabular-nums}
+.sum .btn{width:100%}
+.hint{color:var(--mute);font-size:15px;margin:0 0 12px}
+@media(max-width:860px){.stage{grid-template-columns:1fr;padding-bottom:0}.sum{position:sticky;top:auto;bottom:0;margin-inline:calc(-1*max(5vw,16px));border-radius:20px 20px 0 0;padding:14px max(5vw,16px) calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.18)}.sum h3,.sum .hint{display:none}.sl{max-height:84px;overflow-y:auto}.co .sum{position:static;margin-top:24px;box-shadow:none;border-radius:20px;margin-inline:0;border:1px solid var(--line)}.co{padding-bottom:40px}.co .sum h3{display:block}.co .sl{max-height:none}.tot{margin:8px 0}.steps{display:none}}
+.co h2{font-size:20px;font-weight:800;margin:4px 0 14px}
+.co section>div+h2{margin-top:30px}
+.snk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.sn{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.sn svg{width:44px;height:44px;flex:none}
+.sn div{flex:1;line-height:1.3}
+.sn small{display:block;color:var(--mute);font-size:14px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+.qty b{min-width:18px;text-align:center}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+label.f{display:grid;gap:6px;font-size:14px;font-weight:600}
+label.f input{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 14px;font-size:16px;font-weight:400}
+label.f input:focus{outline:2px solid var(--teal);border-color:transparent}
+.ph{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.ph span{padding-left:14px;color:var(--mute);font-weight:500}
+.ph input{border:0!important;flex:1;outline:none!important;background:none!important}
+.ph:focus-within{outline:2px solid var(--teal)}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:6px 0 0}
+.pays{display:grid;gap:8px}
+.pay{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.pay input{accent-color:var(--red);width:18px;height:18px}
+.pay:has(input:checked){border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.promo{display:flex;gap:8px;margin:12px 0 4px}
+.promo input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px;text-transform:uppercase}
+.promo .btn{min-height:44px;padding:0 16px;width:auto}
+.ok{color:var(--teal);font-size:14px;margin:0}
+.btns{display:flex;gap:8px}
+.btns .btn.ghost{flex:none;width:auto}
+/* ticket stub */
+.tix{max-width:780px;margin:auto;padding:28px max(5vw,16px) 48px;text-align:center}
+.tix h2{font-size:clamp(28px,4vw,40px);font-weight:800;margin-bottom:8px}
+.tix>p{color:var(--mute);margin:0 0 22px}
+.stub{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 210px;background:var(--paper);color:var(--pink);border-radius:20px;text-align:left;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.18)}
+.stub .l{min-width:0}
+.stub .strip{display:block;width:100%;height:110px}
+.stub .info{padding:18px 22px 22px}
+.stub h3{font-size:22px;font-weight:800;margin-bottom:12px}
+.tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
+.tg div{font-size:13px;color:#7a6a64}
+.tg b{display:block;font-size:16px;color:var(--pink)}
+.stub .r{border-left:2px dashed rgba(28,18,20,.28);padding:22px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.stub .r svg{width:150px;height:150px}
+.stub .code{font:800 17px Unbounded,sans-serif;letter-spacing:.02em}
+.stub .r small{font-size:13px;color:#7a6a64}
+.stub::before,.stub::after{content:'';position:absolute;right:199px;width:22px;height:22px;border-radius:50%;background:var(--bg)}
+.stub::before{top:-11px}.stub::after{bottom:-11px}
+.fine{font-size:13px;color:var(--mute);margin:14px 0 22px}
+@media(max-width:640px){.stub{grid-template-columns:1fr}.stub .r{border-left:0;border-top:2px dashed rgba(28,18,20,.28)}.stub::before,.stub::after{right:auto;top:auto;bottom:auto}.stub::before,.stub::after{display:none}.tg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* tickets drawer & toast */
+.dr{position:fixed;inset:0;z-index:70;background:rgba(10,5,7,.55);display:flex;justify-content:flex-end}
+.drp{width:min(440px,100%);height:100%;overflow-y:auto;background:var(--bg);padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px))}
+.drh{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.drh h2{font-size:24px;font-weight:800}
+.mt{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;width:100%;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);text-align:left;cursor:pointer;margin-bottom:10px}
+.mt .poster{border-radius:8px}
+.mt b{display:block;font-size:16px}
+.mt span{display:block;font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;max-width:min(520px,calc(100% - 32px));padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+</style>
+
+<header class="hd band" style="padding-block:0">
+  <div class="hdi">
+    <a class="logo" href="#top" aria-label="Premyera home"><svg viewBox="0 0 34 26" aria-hidden="true"><path d="M3 2h28a2 2 0 0 1 2 2v5a4 4 0 0 0 0 8v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-5a4 4 0 0 0 0-8V4a2 2 0 0 1 2-2z" fill="var(--red)"/><path d="M13 8l9 5-9 5z" fill="#fff"/></svg>premyera</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#movies" data-i18n="movies">Movies</a>
+      <a href="#events" data-i18n="events">Events</a>
+      <a href="#soon" data-i18n="soon">Coming soon</a>
+      <a href="#cinemas" data-i18n="cinemas">Cinemas</a>
+    </nav>
+    <div class="tools">
+      <span class="pill" id="online" hidden><i class="dot"></i><span></span></span>
+      <select class="citysel" id="city" aria-label="City"><option>Tashkent</option><option disabled>Samarkand · 2027</option></select>
+      <div class="langs" role="group" aria-label="Language"><button data-lang="uz">UZ</button><button data-lang="ru">RU</button><button data-lang="en">EN</button></div>
+      <button class="ib tk" id="tkBtn" aria-label="My tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M14 5v14" stroke-dasharray="2 2"/></svg><b id="tkN" hidden>0</b></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <div id="home">
+    <section class="hero" aria-roledescription="carousel" aria-label="Featured">
+      <div class="htrack" id="htrack"></div>
+      <div class="hnav"><div class="dots" id="hdots"></div><button class="ib" id="hprev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ib" id="hnext" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </section>
+
+    <section class="band" id="movies">
+      <div class="wrap">
+        <div class="head"><h2 data-i18n="whatson">What’s on</h2><div class="dates" id="dates" role="group" aria-label="Date"></div></div>
+        <div class="bar">
+          <div class="tabs" id="tabs" role="group"></div>
+          <select class="sel" id="fCin" aria-label="Cinema"></select>
+          <select class="sel" id="fFmt" aria-label="Format"></select>
+          <select class="sel" id="fGen" aria-label="Genre"></select>
+          <input class="search" id="q" type="search" autocomplete="off">
+        </div>
+        <div class="list" id="list"></div>
+        <p class="note" data-i18n="morning">Morning sessions before 12:00 are 30% off.</p>
+      </div>
+    </section>
+
+    <section class="band" id="events" style="background:var(--panel2)">
+      <div class="wrap">
+        <div class="head"><h2 data-i18n="special">Special screenings</h2></div>
+        <div class="evs" id="evs"></div>
+      </div>
+    </section>
+
+    <section class="band" id="soon">
+      <div class="wrap">
+        <div class="head"><h2 data-i18n="soon">Coming soon</h2><div class="navs"><button class="ib" id="sprev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ib" id="snext" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+        <div class="soon" id="soonList"></div>
+      </div>
+    </section>
+
+    <section class="band" id="cinemas" style="padding-top:0">
+      <div class="wrap">
+        <div class="head"><h2 data-i18n="ourC">Our cinemas</h2></div>
+        <div class="cins" id="cins"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="film" hidden></div>
+</main>
+
+<footer class="ft band">
+  <div class="wrap">
+    <div><span class="logo"><svg viewBox="0 0 34 26" aria-hidden="true"><path d="M3 2h28a2 2 0 0 1 2 2v5a4 4 0 0 0 0 8v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-5a4 4 0 0 0 0-8V4a2 2 0 0 1 2-2z" fill="#ec3a51"/><path d="M13 8l9 5-9 5z" fill="#fff"/></svg>premyera</span><p data-i18n="about">Premieres first. Three cinemas in Tashkent with laser XL halls, VIP lounges and live seat maps.</p></div>
+    <div><h4 data-i18n="cinemas">Cinemas</h4><ul id="ftCins"></ul></div>
+    <div><h4 data-i18n="help">Help</h4><ul><li data-i18n="refund">Refunds up to 1 hour before the session, at the box office.</li><li data-i18n="kidsRule">Children under 6 go free on a parent’s lap in 2D sessions.</li></ul></div>
+    <div><h4 data-i18n="contact">Contact</h4><ul><li>+998 71 555 00 00</li><li data-i18n="hours">Box office daily 09:30–02:00</li></ul></div>
+    <p class="small" data-i18n="sample">Sample site: films, cinemas, people and prices are fictional.</p>
+  </div>
+</footer>
+
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-label="Booking"></div>
+<div class="dr" id="dr" hidden></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('premyera.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('premyera.'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- words ---------- */
+const L={
+en:{movies:'Movies',events:'Events',soon:'Coming soon',cinemas:'Cinemas',tickets:'My tickets',online:'online now',buy:'Buy tickets',presale:'Pre-sale tickets',details:'Details',premiereIn:'Premiere night starts in',d:'days',hr:'hours',mn:'min',sc:'sec',fromDate:'In cinemas from',premiereWeek:'Premiere week',premiere:'Premiere',event:'Special event',today:'Today',tomorrow:'Tomorrow',whatson:'What’s on',all:'All films',prem:'Premieres',kids:'For kids',evs:'Events',allFormats:'All formats',allCinemas:'All cinemas',allGenres:'All genres',search:'Search a film',none:'No sessions match these filters on this day.',reset:'Reset filters',left:'left',soldout:'Sold out',closed:'Sales closed',h:'h',min:'min',seats:'Seats',details2:'Details',ticket:'Ticket',screen:'SCREEN',free:'Available',sold:'Sold',held:'Being chosen',mine:'Your pick',love:'Love seat',vip:'VIP recliner',yourSeats:'Your seats',pick:'Tap seats on the map. Up to 8 per order.',row:'Row',seat:'Seat',heldFor:'Seats held for',total:'Total',cont:'Continue',back:'Back',snacks:'Snacks to collect at the bar',you:'Your details',name:'Full name',phone:'Phone',email:'Email (optional)',pay:'Payment',card:'Bank card',wallet:'Mobile wallet',box:'Pay at the box office',promo:'Promo code',apply:'Apply',promoOk:'PREMYERA10 applied: 10% off tickets',promoBad:'That code isn’t valid.',discount:'Discount',confirm:'Confirm booking',demo:'Demo checkout: no payment is taken. Your name and phone stay on this device.',ready:'You’re booked',show:'Show this code at the hall entrance.',demoTicket:'Sample ticket, not valid for entry.',another:'Book more',myT:'My tickets',noT:'No tickets yet. Pick a session to book one.',remind:'Remind me',reminded:'We’ll remind you',ourC:'Our cinemas',special:'Special screenings',live:'Live seat map',liveOff:'Seat map on this device only',stale:'Live seats unreachable, may be out of date',connecting:'Connecting to live seats…',watching:'others choosing seats now',expired:'Your hold expired and the seats were released.',taken:'was just booked by someone else. Pick another seat.',max:'Up to 8 seats per order.',needName:'Enter your name.',needPhone:'Enter a 9-digit phone number.',director:'Director',cast:'Cast',genre:'Genre',duration:'Running time',age:'Age rating',langs:'Language',formats:'Formats',release:'Release',rating:'Audience score',synopsis:'Story',sessions:'Sessions',noSessions:'No sessions on this day. Try another date.',from:'from',sum:"so'm",sample:'Sample site: films, cinemas, people and prices are fictional.',refund:'Refunds up to 1 hour before the session, at the box office.',kidsRule:'Children under 6 go free on a parent’s lap in 2D sessions.',lostSeat:'was just sold and left your pick.',saveLocal:'Saved on this device. Live booking needs Contributor access.',morning:'Morning sessions before 12:00 are 30% off.',about:'Premieres first. Three cinemas in Tashkent with laser XL halls, VIP lounges and live seat maps.',help:'Help',contact:'Contact',hours:'Box office daily 09:30–02:00',allMovies:'All films',seatsN:'seats',lovePair:'love seat',tickets2:'Tickets',booked:'Booked',time:'Time',date:'Date',hallW:'Hall',coming:'Opens',cinema:'Cinema'},
+ru:{movies:'Фильмы',events:'События',soon:'Скоро',cinemas:'Кинотеатры',tickets:'Мои билеты',online:'сейчас на сайте',buy:'Купить билет',presale:'Предпродажа',details:'Подробнее',premiereIn:'До премьерного вечера',d:'дн',hr:'ч',mn:'мин',sc:'сек',fromDate:'В кино с',premiereWeek:'Неделя премьеры',premiere:'Премьера',event:'Особый показ',today:'Сегодня',tomorrow:'Завтра',whatson:'Расписание',all:'Все фильмы',prem:'Премьеры',kids:'Детям',evs:'События',allFormats:'Все форматы',allCinemas:'Все кинотеатры',allGenres:'Все жанры',search:'Поиск фильма',none:'В этот день нет сеансов по этим фильтрам.',reset:'Сбросить фильтры',left:'мест',soldout:'Мест нет',closed:'Продажа закрыта',h:'ч',min:'мин',seats:'Места',details2:'Данные',ticket:'Билет',screen:'ЭКРАН',free:'Свободно',sold:'Продано',held:'Выбирают',mine:'Ваш выбор',love:'Диван для двоих',vip:'VIP-кресло',yourSeats:'Ваши места',pick:'Выберите места на схеме. До 8 за заказ.',row:'Ряд',seat:'Место',heldFor:'Места держим ещё',total:'Итого',cont:'Продолжить',back:'Назад',snacks:'Снеки, заберёте в баре',you:'Ваши данные',name:'Имя и фамилия',phone:'Телефон',email:'Email (необязательно)',pay:'Оплата',card:'Банковская карта',wallet:'Электронный кошелёк',box:'Оплата в кассе',promo:'Промокод',apply:'Применить',promoOk:'PREMYERA10: скидка 10% на билеты',promoBad:'Такого промокода нет.',discount:'Скидка',confirm:'Подтвердить',demo:'Демо-оформление: оплата не списывается. Имя и телефон остаются на этом устройстве.',ready:'Билет оформлен',show:'Покажите код на входе в зал.',demoTicket:'Образец билета, недействителен для входа.',another:'Купить ещё',myT:'Мои билеты',noT:'Билетов пока нет. Выберите сеанс.',remind:'Напомнить',reminded:'Напомним',ourC:'Наши кинотеатры',special:'Особые показы',live:'Схема зала онлайн',liveOff:'Схема только на этом устройстве',stale:'Нет связи со схемой, данные могут устареть',connecting:'Подключаемся к схеме зала…',watching:'ещё выбирают места',expired:'Время брони вышло, места освобождены.',taken:'только что купили. Выберите другое место.',max:'Не больше 8 мест за заказ.',needName:'Введите имя.',needPhone:'Введите номер из 9 цифр.',director:'Режиссёр',cast:'В ролях',genre:'Жанр',duration:'Длительность',age:'Возраст',langs:'Язык',formats:'Форматы',release:'Премьера',rating:'Оценка зрителей',synopsis:'Сюжет',sessions:'Сеансы',noSessions:'В этот день сеансов нет. Выберите другую дату.',from:'от',sum:'сум',sample:'Демо-сайт: фильмы, кинотеатры, люди и цены вымышлены.',refund:'Возврат в кассе не позднее чем за 1 час до сеанса.',kidsRule:'Дети до 6 лет на коленях у взрослого на 2D-сеансах бесплатно.',lostSeat:'только что продано и убрано из выбора.',saveLocal:'Сохранено на этом устройстве. Для онлайн-брони нужен доступ участника.',morning:'Утренние сеансы до 12:00 дешевле на 30%.',about:'Сначала премьеры. Три кинотеатра в Ташкенте: лазерные XL-залы, VIP-лаунжи и схема зала онлайн.',help:'Помощь',contact:'Контакты',hours:'Касса ежедневно 09:30–02:00',seatsN:'мест',lovePair:'диван',tickets2:'Билеты',booked:'Оформлен',time:'Время',date:'Дата',hallW:'Зал',coming:'Премьера',cinema:'Кинотеатр'},
+uz:{movies:'Filmlar',events:'Tadbirlar',soon:'Tez orada',cinemas:'Kinoteatrlar',tickets:'Chiptalarim',online:'hozir saytda',buy:'Chipta olish',presale:'Oldindan sotuv',details:'Batafsil',premiereIn:'Premyera kechasigacha',d:'kun',hr:'soat',mn:'daq',sc:'son',fromDate:'Kinoteatrlarda',premiereWeek:'Premyera haftasi',premiere:'Premyera',event:'Maxsus seans',today:'Bugun',tomorrow:'Ertaga',whatson:'Seanslar',all:'Barcha filmlar',prem:'Premyeralar',kids:'Bolalarga',evs:'Tadbirlar',allFormats:'Barcha formatlar',allCinemas:'Barcha kinoteatrlar',allGenres:'Barcha janrlar',search:'Film qidirish',none:'Bu kunda ushbu filtrlar bo‘yicha seans yo‘q.',reset:'Filtrlarni tozalash',left:'joy',soldout:'Joy qolmadi',closed:'Sotuv yopildi',h:'soat',min:'daq',seats:'Joylar',details2:'Ma’lumot',ticket:'Chipta',screen:'EKRAN',free:'Bo‘sh',sold:'Sotilgan',held:'Tanlanmoqda',mine:'Tanlovingiz',love:'Juftlik divani',vip:'VIP kreslo',yourSeats:'Joylaringiz',pick:'Sxemadan joy tanlang. Bir buyurtmada 8 tagacha.',row:'Qator',seat:'Joy',heldFor:'Joylar band:',total:'Jami',cont:'Davom etish',back:'Orqaga',snacks:'Gazaklar, bardan olasiz',you:'Ma’lumotlaringiz',name:'Ism familiya',phone:'Telefon',email:'Email (ixtiyoriy)',pay:'To‘lov',card:'Bank kartasi',wallet:'Elektron hamyon',box:'Kassada to‘lash',promo:'Promokod',apply:'Qo‘llash',promoOk:'PREMYERA10: chiptalarga 10% chegirma',promoBad:'Bunday promokod yo‘q.',discount:'Chegirma',confirm:'Tasdiqlash',demo:'Demo rasmiylashtirish: pul yechilmaydi. Ism va telefon shu qurilmada qoladi.',ready:'Chipta tayyor',show:'Zalga kirishda shu kodni ko‘rsating.',demoTicket:'Namuna chipta, kirish uchun yaroqsiz.',another:'Yana olish',myT:'Chiptalarim',noT:'Hali chipta yo‘q. Seans tanlang.',remind:'Eslatish',reminded:'Eslatamiz',ourC:'Kinoteatrlarimiz',special:'Maxsus seanslar',live:'Jonli zal sxemasi',liveOff:'Sxema faqat shu qurilmada',stale:'Jonli sxema bilan aloqa yo‘q',connecting:'Jonli sxemaga ulanmoqda…',watching:'kishi hozir joy tanlamoqda',expired:'Band qilish vaqti tugadi, joylar bo‘shatildi.',taken:'hozirgina sotib olindi. Boshqa joy tanlang.',max:'Bir buyurtmada 8 tagacha joy.',needName:'Ismingizni kiriting.',needPhone:'9 xonali raqam kiriting.',director:'Rejissyor',cast:'Rollarda',genre:'Janr',duration:'Davomiyligi',age:'Yosh chegarasi',langs:'Til',formats:'Formatlar',release:'Premyera',rating:'Tomoshabin bahosi',synopsis:'Syujet',sessions:'Seanslar',noSessions:'Bu kunda seans yo‘q. Boshqa sanani tanlang.',from:'dan',sum:'so‘m',sample:'Demo sayt: filmlar, kinoteatrlar, odamlar va narxlar to‘qima.',refund:'Seansdan 1 soat oldingacha kassada qaytarish mumkin.',kidsRule:'6 yoshgacha bolalar 2D seanslarda kattalar tizzasida bepul.',lostSeat:'hozirgina sotildi va tanlovdan olindi.',saveLocal:'Shu qurilmada saqlandi. Jonli bron uchun ishtirokchi huquqi kerak.',morning:'12:00 gacha bo‘lgan ertalabki seanslar 30% arzon.',about:'Avval premyeralar. Toshkentda uchta kinoteatr: lazerli XL zallar, VIP zallar va jonli zal sxemasi.',help:'Yordam',contact:'Aloqa',hours:'Kassa har kuni 09:30–02:00',seatsN:'joy',lovePair:'divan',tickets2:'Chiptalar',booked:'Rasmiylashtirildi',time:'Vaqt',date:'Sana',hallW:'Zal',coming:'Premyera',cinema:'Kinoteatr'}};
+let lang=store.get('lang','en');if(!L[lang])lang='en';
+const t=k=>L[lang][k]??L.en[k]??k;
+const loc=()=>({en:'en-GB',ru:'ru-RU',uz:'uz-Latn-UZ'})[lang];
+const GEN={Adventure:['Приключения','Sarguzasht'],Drama:['Драма','Drama'],'Sci-fi':['Фантастика','Fantastika'],'Road movie':['Роуд-муви','Yo‘l filmi'],Thriller:['Триллер','Triller'],Animation:['Мультфильм','Multfilm'],Family:['Семейный','Oilaviy'],Romance:['Мелодрама','Melodrama'],Action:['Боевик','Jangari'],Horror:['Ужасы','Qo‘rqinchli'],Opera:['Опера','Opera'],Marathon:['Марафон','Marafon'],'Q&A':['Встреча с актёрами','Aktyorlar bilan uchrashuv'],Shorts:['Короткий метр','Qisqa metrajli'],Fantasy:['Фэнтези','Fentezi'],Mystery:['Детектив','Detektiv'],Comedy:['Комедия','Komediya'],Documentary:['Документальный','Hujjatli']};
+const gn=g=>lang==='en'?g:(GEN[g]?GEN[g][lang==='ru'?0:1]:g);
+const money=n=>Math.round(n).toLocaleString('ru-RU').replace(/\s/g,' ')+' '+t('sum');
+const hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const dur=m=>`${Math.floor(m/60)} ${t('h')} ${m%60} ${t('min')}`;
+
+/* ---------- seeded random ---------- */
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const rng=s=>{let x=hash(s)||7;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296}};
+
+/* ---------- dates ---------- */
+const D0=new Date();D0.setHours(0,0,0,0);
+const DATES=[...Array(7)].map((_,i)=>{const d=new Date(D0);d.setDate(d.getDate()+i);return d});
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayAt=n=>{const d=new Date(D0);d.setDate(d.getDate()+n);return d};
+const fmtDate=(d,o)=>d.toLocaleDateString(loc(),o);
+const dayName=i=>i===0?t('today'):i===1?t('tomorrow'):fmtDate(DATES[i],{weekday:'short'});
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+
+/* ---------- catalogue (fictional) ---------- */
+const CINEMAS=[
+ {id:'chil',name:'Premyera Chilonzor',short:'Chilonzor',addr:'Bunyodkor Ave 12, Chilonzor',metro:'Novza metro, 4 min walk',phone:'+998 71 555 01 10',feat:['Laser XL','VIP lounge','Parking 300','Kids’ room'],halls:[{n:'XL Laser',type:'xl'},{n:'Hall 2',type:'std'},{n:'Hall 3',type:'std'},{n:'VIP Lounge',type:'vip'}]},
+ {id:'yun',name:'Premyera Yunusobod',short:'Yunusobod',addr:'Amir Temur St 107, Yunusobod',metro:'Bodomzor metro, 6 min walk',phone:'+998 71 555 02 20',feat:['Laser XL','VIP lounge','Café','Step-free access'],halls:[{n:'XL Laser',type:'xl'},{n:'Hall 2',type:'std'},{n:'Hall 3',type:'std'},{n:'Hall 4',type:'std'},{n:'VIP Lounge',type:'vip'}]},
+ {id:'riv',name:'Premyera Riverside',short:'Riverside',addr:'Ankhor Embankment 3, Shaykhontohur',metro:'Paxtakor metro, 8 min walk',phone:'+998 71 555 03 30',feat:['Laser XL','Rooftop bar','Late sessions'],halls:[{n:'XL Laser',type:'xl'},{n:'Hall 2',type:'std'},{n:'Hall 3',type:'std'}]}];
+const CIN=Object.fromEntries(CINEMAS.map(c=>[c.id,c]));
+const FILMS=[
+ {id:'silk',title:'The Silk Cartographer',genres:['Adventure','Drama'],age:'12+',dur:148,rating:8.6,langs:['UZ','RU'],formats:['2D','XL','VIP'],status:'premiere',rel:3,director:'Dilnoza Karimova',cast:['Aziz Rakhimov','Malika Yusupova','Timur Ganiev','Sevara Nazarova'],syn:'Samarkand, 1404. A young mapmaker is hired to chart a route no caravan has survived, and learns the map is wanted more than the road. Shot across the Kyzylkum over two winters, it opens here three weeks before anywhere else.',motif:'sun',pal:['#ff9f5a','#5c1020','#ffe2a0','#2a0a10']},
+ {id:'orbit',title:'Orbit of Two',genres:['Romance','Sci-fi'],age:'12+',dur:116,rating:7.8,langs:['RU','UZ'],formats:['2D','XL'],status:'premiere',rel:0,director:'Kamila Saidova',cast:['Jasur Tursunov','Nilufar Ergasheva','Oleg Petrenko'],syn:'Two engineers on opposite sides of a stalled space station can talk only for nine minutes per orbit. A quiet, warm love story told in short bursts of static, with a score recorded in Tashkent.',motif:'orbit',pal:['#0b1030','#43306f','#ffb4a2','#fde8e1']},
+ {id:'neon',title:'Neon Caravan',genres:['Sci-fi','Road movie'],age:'16+',dur:121,rating:7.9,langs:['RU','EN'],formats:['2D','3D','XL'],status:'now',rel:-12,director:'Rustam Aliev',cast:['Bekzod Usmonov','Anna Lee','Farrukh Sobirov'],syn:'Two couriers drive a truck of stolen memories across a desert that rewrites itself every night. A pulpy, funny chase with a synth score you will hum on the way home.',motif:'neon',pal:['#1a0b3a','#ff3d7f','#ffd1e8','#ffffff']},
+ {id:'termez',title:'Last Train to Termez',genres:['Thriller'],age:'16+',dur:109,rating:8.1,langs:['UZ','RU'],formats:['2D','VIP'],status:'now',rel:-19,director:'Sherzod Mirzaev',cast:['Ulugbek Kodirov','Dina Asanova','Ravshan Hamidov'],syn:'One night train, one missing envelope, eleven passengers who all had a reason. A locked-carriage thriller that keeps its secret until the last station.',motif:'rail',pal:['#0d1b2a','#41566e','#ffd166','#f1f5f9']},
+ {id:'kites',title:'Paper Kites',genres:['Animation','Family'],age:'6+',dur:94,rating:8.3,langs:['UZ','RU'],formats:['2D','3D'],status:'now',rel:-26,director:'Lola Abdullaeva',cast:['Voices: Mira Karimova','Daniyar Islamov'],syn:'When the wind stops blowing over her mahalla, a girl and her grandfather build the kite that could bring it back. Hand-painted animation for anyone from six to ninety.',motif:'kites',pal:['#7fd3ff','#e8f7ff','#ff6b6b','#123047']},
+ {id:'wolves',title:'Steppe Wolves',genres:['Action'],age:'18+',dur:132,rating:7.4,langs:['UZ','RU'],formats:['2D','XL','VIP'],status:'now',rel:-5,director:'Akmal Yuldashev',cast:['Sanjar Ismoilov','Gulnoza Rahimova','Viktor Sorokin'],syn:'A retired border guard takes one last job escorting a witness across the winter steppe, with a pack of hired hunters a day behind.',motif:'wolf',pal:['#c4d3de','#1c2935','#f4f1e8','#0d151d']},
+ {id:'quiet',title:'The Quiet Hour',genres:['Horror'],age:'18+',dur:98,rating:7.2,langs:['RU'],formats:['2D'],status:'now',rel:-9,director:'Elena Kim',cast:['Marina Volkova','Timur Aliyev'],syn:'Every night at 3:00 the house goes completely silent. The new tenants have one hour to find out why before it starts listening back.',motif:'quiet',pal:['#050505','#1b1414','#ffe7b0','#e8e0d6']},
+ {id:'qa',title:'Silk Cartographer: premiere night',genres:['Q&A','Adventure'],age:'12+',dur:180,rating:null,langs:['UZ'],formats:['XL'],status:'event',event:{day:2,t:1140,cin:'riv',hall:0},price:140000,director:'Dilnoza Karimova',cast:['Aziz Rakhimov','Malika Yusupova'],syn:'The first public screening, introduced by the director, followed by a 30-minute Q&A with the lead cast. Welcome drink in the foyer from 18:15.',motif:'sun',pal:['#ffb36b','#7a1f2b','#fff0c2','#2a0a10']},
+ {id:'opera',title:'La Traviata: live opera broadcast',genres:['Opera'],age:'12+',dur:185,rating:null,langs:['IT, UZ subtitles'],formats:['XL'],status:'event',event:{day:3,t:1140,cin:'yun',hall:0},price:150000,director:'Giuseppe Verdi (composer)',cast:['Live from a European opera stage','Two intervals'],syn:'Verdi’s opera streamed live from the stage in laser projection and full surround, with Uzbek and Russian subtitles and two intervals for coffee.',motif:'opera',pal:['#2a0508','#6d0d19','#ffd98a','#fff3e0']},
+ {id:'marathon',title:'Midnight sci-fi marathon',genres:['Marathon','Sci-fi'],age:'16+',dur:260,rating:null,langs:['RU'],formats:['XL'],status:'event',event:{day:5,t:1410,cin:'chil',hall:0},price:99000,director:'Neon Caravan + Orbit of Two',cast:['Free popcorn refills','Coffee at 02:00'],syn:'Two films back to back in the XL hall, with free popcorn refills and coffee at the break. Finishes around 04:00.',motif:'moon',pal:['#090b1f','#2a2350','#ffe9a8','#f4f0ff']},
+ {id:'shorts',title:'Tashkent Shorts night',genres:['Shorts','Drama'],age:'16+',dur:110,rating:null,langs:['UZ','RU'],formats:['2D'],status:'event',event:{day:6,t:1200,cin:'riv',hall:1},price:40000,director:'Seven new directors',cast:['Seven short films','Directors in the room'],syn:'Seven short films by new Uzbek directors, 8 to 20 minutes each, with the filmmakers in the room afterwards.',motif:'glass',pal:['#12343b','#2d545e','#e1b382','#f6efe6']},
+ {id:'glass',title:'Glass Mountain',genres:['Fantasy'],age:'12+',dur:131,rating:null,langs:['UZ','RU'],formats:['2D','3D','XL'],status:'soon',rel:16,director:'Bobur Nazarov',cast:['Zarina Akhmedova','Islom Karimov'],syn:'A shepherd climbs a mountain that only appears in winter.',motif:'glass',pal:['#bfe3f2','#3a6f8f','#ffffff','#0e2a3b']},
+ {id:'ninth',title:'Ninth Moon',genres:['Mystery'],age:'16+',dur:118,rating:null,langs:['RU'],formats:['2D','VIP'],status:'soon',rel:23,director:'Irina Pak',cast:['Alisher Saidov','Yana Lim'],syn:'An observatory, eight missing nights and one detective who never sleeps.',motif:'moon',pal:['#101830','#2c3e66','#f2e3b3','#ffffff']},
+ {id:'robots',title:'Sunday Robots',genres:['Animation','Comedy'],age:'0+',dur:88,rating:null,langs:['UZ','RU'],formats:['2D','3D'],status:'soon',rel:30,director:'Timur Rashidov',cast:['Voices: Shahzoda Yusupova'],syn:'Three cleaning robots get one day off and spend it at the bazaar.',motif:'robots',pal:['#ffd84d','#ff9f43','#2e86de','#1d1d35']},
+ {id:'lanterns',title:'Lanterns of Bukhara',genres:['Documentary'],age:'6+',dur:84,rating:null,langs:['UZ','EN'],formats:['2D'],status:'soon',rel:37,director:'Feruza Olimova',cast:['The master lantern makers of Bukhara'],syn:'A year with the last family workshop still making paper lanterns by hand.',motif:'lanterns',pal:['#1b1030','#4a1f3d','#ffb347','#fff2d6']}];
+const FILM=Object.fromEntries(FILMS.map(f=>[f.id,f]));
+const BASE={'2D':45000,'3D':55000,'XL':70000,'VIP':120000};
+const SNACKS=[{id:'pm',n:{en:'Popcorn, medium',ru:'Попкорн, средний',uz:'Popkorn, o‘rta'},p:28000,c:'#ffd166'},{id:'pl',n:{en:'Popcorn, large',ru:'Попкорн, большой',uz:'Popkorn, katta'},p:36000,c:'#ffb703'},{id:'cb',n:{en:'Combo: large popcorn + 2 drinks',ru:'Комбо: большой попкорн + 2 напитка',uz:'Kombo: katta popkorn + 2 ichimlik'},p:62000,c:'#ef3b52'},{id:'na',n:{en:'Nachos with cheese',ru:'Начос с сыром',uz:'Pishloqli nachos'},p:32000,c:'#f4a261'}];
+
+/* ---------- halls & seats ---------- */
+const LAYOUT={};
+function layout(type){
+ if(LAYOUT[type])return LAYOUT[type];
+ const cfg={std:{rows:9,n:14,gaps:[3,13],love:6},xl:{rows:12,n:20,gaps:[5,17],love:8},vip:{rows:5,n:8,gaps:[5],love:0}}[type];
+ const rows=[];const A='ABCDEFGHIJKLM';
+ for(let i=0;i<cfg.rows;i++){const r=A[i];rows.push({r,seats:[...Array(cfg.n)].map((_,k)=>({id:r+(k+1),n:k+1,kind:type==='vip'?'vip':'std',gap:cfg.gaps.includes(k+1),x:(k+.5)/cfg.n,y:i/cfg.rows}))})}
+ if(cfg.love){const r=A[cfg.rows];rows.push({r,seats:[...Array(cfg.love)].map((_,k)=>({id:r+(k+1),n:k+1,kind:'love',gap:false,x:(k+.5)/cfg.love,y:1}))})}
+ const all=rows.flatMap(r=>r.seats);
+ return LAYOUT[type]={rows,all,total:all.length,size:type==='vip'?40:type==='xl'?26:30};
+}
+const SEAT_RE=/^[A-M]\d{1,2}$/;
+const SHOW_RE=/^[a-z]+\.[a-z]+\.\d\.\d{4}-\d\d-\d\d\.\d{4}$/;
+
+/* ---------- schedule ---------- */
+const SLOTS=[600,750,900,1050,1200,1350];
+const SHOWS=new Map();const DAY=[];
+function seatPrice(s,kind){return kind==='love'?Math.round(s.price*1.8/1000)*1000:s.price}
+function mk(f,c,hi,di,tm,fmt,r){
+ const dk=dkey(DATES[di]);let price=f.price||BASE[fmt];
+ if(!f.price){if(tm<720)price=Math.round(price*.7/1000)*1000;if(tm>=1140)price+=5000}
+ const s={id:`${f.id}.${c.id}.${hi}.${dk}.${hm(tm).replace(':','')}`,f,c,hi,hall:c.halls[hi],di,dk,t:tm,fmt,lang:f.langs[Math.floor(r()*f.langs.length)],price};
+ SHOWS.set(s.id,s);return s;
+}
+function schedule(di){
+ if(DAY[di])return DAY[di];
+ const out=[];const dk=dkey(DATES[di]);
+ for(const c of CINEMAS)c.halls.forEach((h,hi)=>{
+  const r=rng(dk+c.id+hi);
+  const evs=FILMS.filter(f=>f.event&&f.event.day===di&&f.event.cin===c.id&&f.event.hall===hi);
+  const busy=evs.map(e=>[e.event.t-160,e.event.t+e.dur]);
+  const need=h.type==='xl'?'XL':h.type==='vip'?'VIP':null;
+  for(const b of SLOTS){
+   const tm=b+hi*15+Math.floor(r()*3)*5;
+   if(busy.some(([a,z])=>tm>a&&tm<z))continue;
+   const cands=FILMS.filter(f=>(f.status==='now'||f.status==='premiere')&&di>=f.rel&&(need?f.formats.includes(need):f.formats.some(x=>x==='2D'||x==='3D'))&&!(f.age==='18+'&&tm<720)&&!(f.genres.includes('Horror')&&tm<1080)&&!(f.age==='6+'&&tm>1230));
+   if(!cands.length)continue;
+   const w=cands.map(f=>(f.status==='premiere'?(need==='XL'?6:3):1)*(f.genres.includes('Family')&&tm<1000?3:1));
+   let x=r()*w.reduce((a,b)=>a+b,0),k=0;while(x>w[k]){x-=w[k];k++}
+   const f=cands[Math.min(k,cands.length-1)];
+   const fmt=need||(f.formats.includes('3D')&&(!f.formats.includes('2D')||r()<.45)?'3D':'2D');
+   out.push(mk(f,c,hi,di,tm,fmt,r));
+  }
+  evs.forEach(e=>out.push(mk(e,c,hi,di,e.event.t,e.formats[0],r)));
+ });
+ out.sort((a,b)=>a.t-b.t);
+ return DAY[di]=out;
+}
+DATES.forEach((_,i)=>schedule(i));
+const closed=s=>s.di===0&&s.t<nowMin()+10;
+
+/* ---------- occupancy: seeded + live + this device ---------- */
+const SEEDED=new Map();
+function seeded(s){
+ if(SEEDED.has(s.id))return SEEDED.get(s.id);
+ const r=rng(s.id);const L0=layout(s.hall.type);
+ let fill=.1+r()*.32+(s.t>=1080?.18:0)+(s.f.status==='premiere'?.14:0)+(s.f.status==='event'?.25:0)+([0,6].includes(DATES[s.di].getDay())?.08:0)-s.di*.03;
+ fill=Math.max(.05,Math.min(.9,fill));
+ const set=new Set();
+ for(const st of L0.all){const c=1-Math.abs(st.x-.5)*1.1-Math.abs(st.y-.62)*.6;if(r()<fill*(.45+c))set.add(st.id)}
+ SEEDED.set(s.id,set);return set;
+}
+const LIVE=new Map();
+let myTickets=store.get('tickets',[]);if(!Array.isArray(myTickets))myTickets=[];
+function taken(s){
+ const set=new Set(seeded(s));
+ (LIVE.get(s.id)||[]).forEach(x=>set.add(x));
+ myTickets.forEach(tk=>{if(tk.show===s.id)tk.seats.forEach(x=>set.add(x))});
+ return set;
+}
+const leftOf=s=>{const L0=layout(s.hall.type);return L0.total-taken(s).size};
+
+/* ---------- poster art ---------- */
+let GID=0;
+function art(f,w,h,wide){
+ const [a,b,c,d]=f.pal;const g='g'+(++GID);const cx=wide?w*.7:w*.5;const m=Math.min(w,h);const r=rng(f.id+'art');
+ let s=`<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="${g}r"><stop offset="0" stop-color="${c}" stop-opacity=".85"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#${g})"/>`;
+ const stars=n=>{let o='';for(let i=0;i<n;i++)o+=`<circle cx="${(r()*w).toFixed(1)}" cy="${(r()*h*.7).toFixed(1)}" r="${(r()*m*.006+.6).toFixed(1)}" fill="#fff" opacity="${(.3+r()*.6).toFixed(2)}"/>`;return o};
+ switch(f.motif){
+ case 'sun':{const sy=h*.38,R=m*.22;s+=`<circle cx="${cx}" cy="${sy}" r="${R*2.6}" fill="url(#${g}r)" opacity=".55"/><circle cx="${cx}" cy="${sy}" r="${R}" fill="${c}"/>`;
+  for(let i=0;i<4;i++){const y=h*(.56+i*.1),k=r()*.1;s+=`<path d="M0 ${y} C ${w*(.2+k)} ${y-h*.09}, ${w*(.45+k)} ${y+h*.05}, ${w*.72} ${y-h*.04} S ${w*.95} ${y+h*.02}, ${w} ${y-h*.01} V ${h} H0Z" fill="${d}" opacity="${.3+i*.22}"/>`}
+  s+=`<path d="M${w*.06} ${h*.9} C ${w*.3} ${h*.7}, ${cx} ${h*.86}, ${w*.94} ${h*.63}" fill="none" stroke="${c}" stroke-width="${m*.009}" stroke-dasharray="${m*.025} ${m*.03}" opacity=".9"/><circle cx="${w*.06}" cy="${h*.9}" r="${m*.018}" fill="${c}"/><path d="M${w*.94-m*.022} ${h*.63-m*.022}l${m*.044} ${m*.044}m0 -${m*.044}l-${m*.044} ${m*.044}" stroke="${c}" stroke-width="${m*.012}"/>`;break}
+ case 'neon':{const hy=h*.6,R=m*.27,sy=hy-R*.35;s+=stars(40)+`<circle cx="${cx}" cy="${sy}" r="${R*1.8}" fill="url(#${g}r)" opacity=".5"/><circle cx="${cx}" cy="${sy}" r="${R}" fill="${b}"/>`;
+  for(let i=0;i<6;i++){const y=sy+R*(.05+i*.17);s+=`<rect x="${cx-R}" y="${y}" width="${R*2}" height="${R*(.03+i*.022)}" fill="${a}"/>`}
+  s+=`<rect y="${hy}" width="${w}" height="${h-hy}" fill="${a}"/>`;
+  for(let i=-12;i<=12;i++)s+=`<line x1="${cx+i*w*.012}" y1="${hy}" x2="${cx+i*w*.16}" y2="${h}" stroke="${b}" stroke-width="${m*.004}" opacity=".8"/>`;
+  for(let k=1;k<10;k++){const y=hy+(h-hy)*(k/9)**2;s+=`<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="${b}" stroke-width="${m*.004}" opacity=".8"/>`}
+  s+=`<line x1="0" y1="${hy}" x2="${w}" y2="${hy}" stroke="${c}" stroke-width="${m*.006}"/>`;break}
+ case 'rail':{const vy=h*.44;s+=stars(30)+`<path d="M0 ${vy} L${w*.15} ${vy-m*.06} L${w*.3} ${vy-m*.02} L${w*.42} ${vy-m*.08} L${w*.6} ${vy-m*.03} L${w*.8} ${vy-m*.09} L${w} ${vy-m*.04} V${h} H0Z" fill="#0a1420"/><circle cx="${cx}" cy="${vy}" r="${m*.38}" fill="url(#${g}r)"/><circle cx="${cx}" cy="${vy}" r="${m*.03}" fill="${c}"/>`;
+  for(let k=1;k<=16;k++){const y=vy+(h-vy)*(k/16)**1.7,hw=(y-vy)/(h-vy)*w*.36;s+=`<line x1="${cx-hw}" y1="${y}" x2="${cx+hw}" y2="${y}" stroke="${c}" stroke-opacity=".35" stroke-width="${(k/16)*m*.025+1}"/>`}
+  s+=`<path d="M${cx-m*.008} ${vy} L${cx-w*.3} ${h} M${cx+m*.008} ${vy} L${cx+w*.3} ${h}" stroke="${d}" stroke-width="${m*.012}" fill="none"/>`;break}
+ case 'kites':{for(let i=0;i<5;i++){const x=r()*w,y=h*(.1+r()*.6),k=m*(.05+r()*.05);s+=`<g fill="#fff" opacity=".75"><circle cx="${x}" cy="${y}" r="${k}"/><circle cx="${x+k}" cy="${y+k*.2}" r="${k*.8}"/><circle cx="${x-k}" cy="${y+k*.3}" r="${k*.7}"/></g>`}
+  const cols=[c,'#ffd166','#4cc9a6',d,'#fff'];const n=wide?6:4;
+  for(let i=0;i<n;i++){const x=wide?w*(.42+i*.1):w*(.2+i*.2+r()*.06),y=h*(.18+r()*.32),k=m*(.06+r()*.05);
+   s+=`<path d="M${x} ${y+k*1.3} C ${x+k} ${y+h*.25}, ${x-k*2} ${y+h*.4}, ${x+(r()-.5)*w*.2} ${h}" fill="none" stroke="${d}" stroke-opacity=".5" stroke-width="${m*.004}"/><polygon points="${x},${y-k} ${x+k*.75},${y} ${x},${y+k*1.3} ${x-k*.75},${y}" fill="${cols[i%5]}" stroke="${d}" stroke-width="${m*.004}"/><path d="M${x} ${y-k}V${y+k*1.3}M${x-k*.75} ${y}H${x+k*.75}" stroke="${d}" stroke-opacity=".5" stroke-width="${m*.003}"/>`}
+  s+=`<path d="M0 ${h*.86} Q ${w*.5} ${h*.8} ${w} ${h*.88} V${h} H0Z" fill="#9bd27a"/>`;break}
+ case 'orbit':{const oy=h*.45;s+=stars(90)+`<circle cx="${cx}" cy="${oy}" r="${m*.45}" fill="url(#${g}r)" opacity=".35"/><g transform="rotate(-18 ${cx} ${oy})"><ellipse cx="${cx}" cy="${oy}" rx="${m*.44}" ry="${m*.14}" fill="none" stroke="${c}" stroke-opacity=".6" stroke-width="${m*.006}"/><ellipse cx="${cx}" cy="${oy}" rx="${m*.3}" ry="${m*.09}" fill="none" stroke="${d}" stroke-opacity=".4" stroke-width="${m*.004}"/></g><circle cx="${cx-m*.24}" cy="${oy+m*.09}" r="${m*.11}" fill="${c}"/><circle cx="${cx+m*.3}" cy="${oy-m*.12}" r="${m*.06}" fill="${d}"/><circle cx="${cx-m*.27}" cy="${oy+m*.06}" r="${m*.11}" fill="${a}" opacity=".35"/>`;break}
+ case 'wolf':{s+=`<circle cx="${cx}" cy="${h*.3}" r="${m*.2}" fill="${c}"/>`;
+  for(let L1=0;L1<3;L1++){let p=`M0 ${h}`;const base=h*(.55+L1*.13);for(let x=0;x<=w;x+=w/14)p+=` L${x} ${base-r()*h*(.12-L1*.03)}`;s+=`<path d="${p} L${w} ${h}Z" fill="${d}" opacity="${.45+L1*.27}"/>`}
+  for(let i=0;i<60;i++)s+=`<line x1="${r()*w}" y1="${r()*h}" x2="${r()*w-6}" y2="${r()*h+12}" stroke="#fff" stroke-opacity=".25"/>`;break}
+ case 'quiet':{const dw=m*.32,dh=h*.5,dx=cx-dw/2,dy=h*.28;s+=`<rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" fill="#0c0909" stroke="#2a2222" stroke-width="${m*.01}"/><polygon points="${dx+dw*.86},${dy} ${dx+dw},${dy} ${dx+dw},${dy+dh} ${dx+dw*.86},${dy+dh}" fill="${c}"/><polygon points="${dx+dw*.86},${dy+dh} ${dx+dw},${dy+dh} ${cx+m*.6},${h} ${cx-m*.05},${h}" fill="${c}" opacity=".22"/><circle cx="${dx+dw*.93}" cy="${dy+dh*.4}" r="${m*.25}" fill="url(#${g}r)" opacity=".4"/>`;break}
+ case 'glass':{const by=h*.8;for(let i=0;i<9;i++){const x=cx+(r()-.5)*m*.9,ht=h*(.25+r()*.4),ww=m*(.12+r()*.18);s+=`<polygon points="${x-ww},${by} ${x+(r()-.5)*ww*.5},${by-ht} ${x+ww},${by}" fill="${i%2?c:d}" fill-opacity="${(.12+r()*.4).toFixed(2)}" stroke="#fff" stroke-opacity=".45" stroke-width="${m*.003}"/>`}
+  s+=`<rect y="${by}" width="${w}" height="${h-by}" fill="${b}"/>`+stars(25);break}
+ case 'moon':{s+=stars(70)+`<circle cx="${cx}" cy="${h*.36}" r="${m*.3}" fill="url(#${g}r)" opacity=".35"/><circle cx="${cx}" cy="${h*.36}" r="${m*.16}" fill="${c}"/>`;
+  for(let i=0;i<9;i++){const an=Math.PI*(.12+i*.095),R=m*.44,x=cx-Math.cos(an)*R,y=h*.36+Math.sin(an)*R*.55,rr=m*.035;s+=`<circle cx="${x}" cy="${y}" r="${rr}" fill="${c}"/><circle cx="${x+(i-4)*rr*.42}" cy="${y}" r="${rr}" fill="${a}"/>`}break}
+ case 'robots':{const hx=cx,hy=h*.42,W=m*.44,H=m*.34;s+=`<rect y="${h*.78}" width="${w}" height="${h*.22}" fill="${b}"/><line x1="${hx}" y1="${hy-H/2}" x2="${hx}" y2="${hy-H/2-m*.08}" stroke="${d}" stroke-width="${m*.012}"/><circle cx="${hx}" cy="${hy-H/2-m*.09}" r="${m*.025}" fill="${c}"/><rect x="${hx-W/2}" y="${hy-H/2}" width="${W}" height="${H}" rx="${m*.06}" fill="${c}" stroke="${d}" stroke-width="${m*.01}"/><circle cx="${hx-W*.22}" cy="${hy-H*.05}" r="${m*.055}" fill="#fff"/><circle cx="${hx+W*.22}" cy="${hy-H*.05}" r="${m*.055}" fill="#fff"/><circle cx="${hx-W*.2}" cy="${hy-H*.03}" r="${m*.028}" fill="${d}"/><circle cx="${hx+W*.24}" cy="${hy-H*.03}" r="${m*.028}" fill="${d}"/><rect x="${hx-W*.18}" y="${hy+H*.22}" width="${W*.36}" height="${m*.03}" rx="${m*.015}" fill="${d}"/><rect x="${hx-W*.36}" y="${hy+H/2+m*.02}" width="${W*.72}" height="${h*.78-hy-H/2-m*.02}" rx="${m*.04}" fill="${c}" stroke="${d}" stroke-width="${m*.01}"/>`;break}
+ case 'opera':{s+=`<polygon points="${cx},0 ${cx-m*.32},${h*.84} ${cx+m*.32},${h*.84}" fill="${c}" opacity=".16"/><ellipse cx="${cx}" cy="${h*.85}" rx="${m*.42}" ry="${m*.06}" fill="${c}" opacity=".35"/><rect y="${h*.86}" width="${w}" height="${h*.14}" fill="#1a0306"/>`;
+  const cw=wide?w*.34:w*.3;for(const side of [0,1]){for(let k=0;k<6;k++){const x0=side?w-cw+k*cw/6:k*cw/6;s+=`<rect x="${x0}" y="0" width="${cw/6+1}" height="${h*.9}" fill="${k%2?b:'#4a0711'}"/>`}}
+  s+=`<path d="M0 0H${w}V${h*.1}`;for(let k=12;k>=0;k--)s+=` Q ${w*(k+.5)/12} ${h*.17} ${w*k/12} ${h*.1}`;s+=`Z" fill="${b}"/><path d="M0 ${h*.1}H${w}" stroke="${c}" stroke-width="${m*.008}"/>`;break}
+ case 'lanterns':{s+=stars(50);const n=wide?11:7;for(let i=0;i<n;i++){const x=w*(i+.5)/n+(r()-.5)*w*.04,y=h*(.25+r()*.4),k=m*(.04+r()*.035);s+=`<line x1="${x}" y1="0" x2="${x}" y2="${y-k*1.3}" stroke="${c}" stroke-opacity=".5"/><circle cx="${x}" cy="${y}" r="${k*3}" fill="url(#${g}r)" opacity=".4"/><ellipse cx="${x}" cy="${y}" rx="${k}" ry="${k*1.35}" fill="${c}"/><rect x="${x-k*.45}" y="${y-k*1.5}" width="${k*.9}" height="${k*.3}" fill="${b}"/><rect x="${x-k*.45}" y="${y+k*1.25}" width="${k*.9}" height="${k*.3}" fill="${b}"/>`}
+  s+=`<path d="M0 ${h*.86} L${w*.1} ${h*.8} L${w*.1} ${h*.72} Q${w*.14} ${h*.64} ${w*.18} ${h*.72} L${w*.18} ${h*.8} L${w*.4} ${h*.8} L${w*.4} ${h*.62} L${w*.44} ${h*.62} L${w*.44} ${h*.8} L${w*.7} ${h*.8} Q${w*.78} ${h*.66} ${w*.86} ${h*.8} L${w} ${h*.8} V${h} H0Z" fill="#0d0718"/>`;break}
+ }
+ return s;
+}
+function wrapTitle(s,max){const out=[];let cur='';for(const w of s.split(' ')){if((cur+' '+w).trim().length>max&&cur){out.push(cur);cur=w}else cur=(cur+' '+w).trim()}if(cur)out.push(cur);return out}
+function poster(f){
+ const lines=wrapTitle(f.title,11).slice(0,4);const fs=lines.length>3?24:lines.some(l=>l.length>9)?27:32;const g='p'+(++GID);
+ const y0=432-(lines.length-1)*fs*1.06;
+ return `<svg viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(f.title)}">${art(f,300,450,false)}<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".72"/></linearGradient></defs><rect y="250" width="300" height="200" fill="url(#${g})"/>${lines.map((l,i)=>`<text x="18" y="${y0+i*fs*1.06}" font-family="Unbounded,sans-serif" font-weight="800" font-size="${fs}" letter-spacing="-.6" fill="#fff">${esc(l)}</text>`).join('')}</svg>`;
+}
+const wide=(f,w=1600,h=800)=>`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art(f,w,h,true)}</svg>`;
+
+/* ---------- state ---------- */
+const S={di:0,tab:'all',cin:'all',fmt:'all',gen:'all',q:'',fdi:0};
+let B=null;let DB=null,ROOM=null,peers=[],liveState='connecting',canWrite=true;
+const TAB=Math.random().toString(36).slice(2);
+const toastEl=$('#toast');let toastT;
+function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>toastEl.hidden=true,4200)}
+
+/* ---------- hero ---------- */
+const HERO=['silk','orbit','opera'];
+function premiereAt(){const d=dayAt(FILM.qa.event.day);d.setMinutes(FILM.qa.event.t);return d}
+function renderHero(){
+ $('#htrack').innerHTML=HERO.map((id,i)=>{const f=FILM[id];let badge,extra='',cta;
+  if(id==='silk'){badge=`<span class="badge">${t('premiere')}</span> <span class="badge alt">${t('fromDate')} ${fmtDate(dayAt(f.rel),{day:'numeric',month:'long'})}</span>`;extra=`<div class="cd" data-cd></div>`;cta=`<a class="btn" href="#film-silk">${t('presale')}</a><button class="btn ghost" data-ev="qa">${gn('Q&A')}</button>`}
+  else if(f.event){const e=f.event;badge=`<span class="badge">${t('event')}</span> <span class="badge alt">${fmtDate(dayAt(e.day),{weekday:'long',day:'numeric',month:'long'})}, ${hm(e.t)}</span>`;cta=`<button class="btn" data-ev="${id}">${t('buy')}</button><a class="btn ghost" href="#film-${id}">${t('details')}</a>`}
+  else{badge=`<span class="badge">${t('premiereWeek')}</span>`;cta=`<a class="btn" href="#film-${id}">${t('buy')}</a>`}
+  return `<article class="slide" aria-label="${i+1} / ${HERO.length}">${wide(f)}<div class="copy"><div><div class="in">${badge}<h1>${esc(f.title)}</h1><div class="hmeta"><span>${f.genres.map(gn).join(', ')}</span><span>${dur(f.dur)}</span><span>${f.age}</span>${f.rating?`<span>★ ${f.rating}</span>`:''}</div><p>${esc(f.syn)}</p>${extra}<div class="acts">${cta}</div></div></div></div></article>`}).join('');
+ $('#hdots').innerHTML=HERO.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('');
+ tickCountdown();
+}
+function tickCountdown(){
+ const el=$('[data-cd]');if(!el)return;let ms=Math.max(0,premiereAt()-Date.now());
+ const v=[Math.floor(ms/864e5),Math.floor(ms/36e5)%24,Math.floor(ms/6e4)%60,Math.floor(ms/1e3)%60];
+ el.setAttribute('aria-label',t('premiereIn'));
+ el.innerHTML=v.map((n,i)=>`<div><b>${String(n).padStart(2,'0')}</b><span>${t(['d','hr','mn','sc'][i])}</span></div>`).join('');
+}
+const htrack=$('#htrack');
+const hGo=d=>{const i=Math.round(htrack.scrollLeft/htrack.clientWidth);const n=(i+d+HERO.length)%HERO.length;htrack.scrollTo({left:n*htrack.clientWidth,behavior:'smooth'})};
+$('#hprev').onclick=()=>hGo(-1);$('#hnext').onclick=()=>hGo(1);
+htrack.addEventListener('scroll',()=>{const i=Math.round(htrack.scrollLeft/htrack.clientWidth);[...$('#hdots').children].forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});
+$('.hero').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')hGo(-1);if(e.key==='ArrowRight')hGo(1)});
+
+/* ---------- listing ---------- */
+function dateButtons(sel,okFn){return DATES.map((d,i)=>`<button class="date${[0,6].includes(d.getDay())?' we':''}" data-di="${i}" aria-pressed="${i===sel}" ${okFn&&!okFn(i)?'disabled':''}><span>${dayName(i)}</span><b>${d.getDate()}</b><span>${fmtDate(d,{month:'short'})}</span></button>`).join('')}
+function renderFilters(){
+ $('#dates').innerHTML=dateButtons(S.di);
+ $('#tabs').innerHTML=[['all','all'],['prem','prem'],['kids','kids'],['evs','evs']].map(([k,l])=>`<button class="chip" data-tab="${k}" aria-pressed="${S.tab===k}">${t(l)}</button>`).join('');
+ $('#fCin').innerHTML=`<option value="all">${t('allCinemas')}</option>`+CINEMAS.map(c=>`<option value="${c.id}">${c.short}</option>`).join('');$('#fCin').value=S.cin;
+ $('#fFmt').innerHTML=`<option value="all">${t('allFormats')}</option>`+['2D','3D','XL','VIP'].map(x=>`<option>${x}</option>`).join('');$('#fFmt').value=S.fmt;
+ const gens=[...new Set(FILMS.filter(f=>f.status!=='soon').flatMap(f=>f.genres))];
+ $('#fGen').innerHTML=`<option value="all">${t('allGenres')}</option>`+gens.map(g=>`<option value="${esc(g)}">${esc(gn(g))}</option>`).join('');$('#fGen').value=S.gen;
+ $('#q').placeholder=t('search');
+}
+function chip(s){
+ const L0=layout(s.hall.type);const left=leftOf(s);const pct=Math.round((1-left/L0.total)*100);const low=left/L0.total<.18;const cl=closed(s);
+ const label=cl?t('closed'):left===0?t('soldout'):low?`${left} ${t('left')}`:money(s.price);
+ return `<button class="tm${low?' low':''}" data-show="${s.id}" ${cl||!left?'disabled':''} aria-label="${hm(s.t)}, ${s.fmt}, ${s.lang}, ${esc(s.c.short)} ${esc(s.hall.n)}, ${label}"><b>${hm(s.t)}</b><small>${s.fmt} · ${esc(s.lang)}</small><small class="l">${label}</small><span class="lv"><i style="width:${pct}%"></i></span></button>`;
+}
+function cinGroups(shows){
+ const by={};shows.forEach(s=>(by[s.c.id]=by[s.c.id]||[]).push(s));
+ return Object.keys(by).map(id=>`<div class="cin"><h4>${esc(CIN[id].short)} <span>${esc(CIN[id].metro.split(',')[0])}</span></h4><div class="times">${by[id].map(chip).join('')}</div></div>`).join('');
+}
+function badgeFor(f,di){
+ if(f.status==='event')return `<span class="tag r">${t('event')}</span>`;
+ if(f.status==='premiere')return `<span class="tag r">${di<f.rel+7&&f.rel<=0?t('premiereWeek'):t('premiere')}</span>`;return '';
+}
+function renderList(){
+ const q=S.q.trim().toLowerCase();
+ const shows=schedule(S.di).filter(s=>!closed(s)&&(S.cin==='all'||s.c.id===S.cin)&&(S.fmt==='all'||s.fmt===S.fmt));
+ const by=new Map();shows.forEach(s=>{if(!by.has(s.f.id))by.set(s.f.id,[]);by.get(s.f.id).push(s)});
+ let films=[...by.keys()].map(id=>FILM[id]).filter(f=>(S.gen==='all'||f.genres.includes(S.gen))&&(!q||f.title.toLowerCase().includes(q)||f.cast.join(' ').toLowerCase().includes(q))&&(S.tab==='all'||(S.tab==='prem'&&f.status==='premiere')||(S.tab==='kids'&&parseInt(f.age)<=6)||(S.tab==='evs'&&f.status==='event')));
+ const rank=f=>f.status==='premiere'?0:f.status==='event'?1:2;
+ films.sort((a,b)=>rank(a)-rank(b)||(b.rating||0)-(a.rating||0));
+ $('#list').innerHTML=films.length?films.map(f=>`<article class="card"><a class="poster" href="#film-${f.id}" aria-label="${esc(f.title)}">${poster(f)}<span class="age">${f.age}</span></a><div><div class="tags">${badgeFor(f,S.di)}${[...new Set(by.get(f.id).map(s=>s.fmt))].map(x=>`<span class="tag">${x}</span>`).join('')}</div><h3><a href="#film-${f.id}">${esc(f.title)}</a></h3><p class="meta"><span>${f.genres.map(gn).join(', ')}</span><span>${dur(f.dur)}</span>${f.rating?`<span class="star">★ ${f.rating}</span>`:''}</p>${cinGroups(by.get(f.id))}</div></article>`).join(''):`<div class="empty"><p>${t('none')}</p><button class="btn ghost" data-reset>${t('reset')}</button></div>`;
+}
+function renderEvents(){
+ $('#evs').innerHTML=FILMS.filter(f=>f.event).sort((a,b)=>a.event.day-b.event.day).map(f=>{const e=f.event,d=dayAt(e.day),c=CIN[e.cin];
+  return `<article class="ev"><a class="art" href="#film-${f.id}" aria-label="${esc(f.title)}">${wide(f,480,270)}<span class="day"><b>${d.getDate()}</b><span>${fmtDate(d,{month:'short'})}, ${hm(e.t)}</span></span></a><div class="bd"><span class="tag" style="align-self:start">${f.genres.map(gn).join(' · ')}</span><h3>${esc(f.title)}</h3><p>${esc(c.short)}, ${esc(c.halls[e.hall].n)}. ${esc(f.syn.split('. ')[0])}.</p><div class="row"><b>${money(f.price)}</b><button class="btn" data-ev="${f.id}">${t('buy')}</button></div></div></article>`}).join('');
+}
+let reminders=store.get('remind',[]);if(!Array.isArray(reminders))reminders=[];
+function renderSoon(){
+ $('#soonList').innerHTML=FILMS.filter(f=>f.status==='soon').map(f=>{const on=reminders.includes(f.id);return `<article class="so"><a class="poster" href="#film-${f.id}">${poster(f)}<span class="age">${f.age}</span></a><h3>${esc(f.title)}</h3><p>${t('coming')} ${fmtDate(dayAt(f.rel),{day:'numeric',month:'long'})}</p><button class="btn ${on?'':'ghost'}" data-remind="${f.id}" aria-pressed="${on}">${on?t('reminded'):t('remind')}</button></article>`}).join('');
+}
+const sc=$('#soonList');const sGo=d=>sc.scrollBy({left:d*sc.clientWidth*.8,behavior:'smooth'});
+$('#sprev').onclick=()=>sGo(-1);$('#snext').onclick=()=>sGo(1);
+function renderCinemas(){
+ $('#cins').innerHTML=CINEMAS.map(c=>`<article class="cn"><h3>${esc(c.name)}</h3><p>${esc(c.addr)}</p><p>${esc(c.metro)}</p><p>${esc(c.phone)}</p><ul>${c.halls.map(h=>`<li>${esc(h.n)}<span>${layout(h.type).total} ${t('seatsN')}</span></li>`).join('')}</ul><div class="feat">${c.feat.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div></article>`).join('');
+ $('#ftCins').innerHTML=CINEMAS.map(c=>`<li>${esc(c.short)}: ${esc(c.addr.split(',')[0])}</li>`).join('');
+}
+
+/* ---------- film page ---------- */
+function renderFilm(id){
+ const f=FILM[id];const el=$('#film');
+ const has=i=>schedule(i).some(s=>s.f.id===id&&!closed(s));
+ if(!has(S.fdi)){const k=DATES.findIndex((_,i)=>has(i));S.fdi=k<0?0:k}
+ const shows=schedule(S.fdi).filter(s=>s.f.id===id&&!closed(s));
+ const byC={};shows.forEach(s=>(byC[s.c.id]=byC[s.c.id]||[]).push(s));
+ const rel=f.event?dayAt(f.event.day):dayAt(f.rel);
+ el.innerHTML=`<section class="fvh band" style="padding-block:0">${wide(f,1600,700)}<div class="fvi"><span class="poster">${poster(f)}<span class="age">${f.age}</span></span><div><a class="crumb" href="#movies">‹ ${t('allMovies')}</a><div class="tags">${badgeFor(f,0)}${f.formats.map(x=>`<span class="tag" style="background:rgba(255,255,255,.14);color:#fff">${x}</span>`).join('')}</div><h1>${esc(f.title)}</h1><div class="hmeta"><span>${f.genres.map(gn).join(', ')}</span><span>${dur(f.dur)}</span><span>${esc(f.langs.join(' / '))}</span>${f.rating?`<span>★ ${f.rating}</span>`:''}</div>${f.status==='soon'?`<button class="btn" data-remind="${f.id}">${reminders.includes(f.id)?t('reminded'):t('remind')}</button>`:`<a class="btn" href="#sess">${t('buy')}</a>`}</div></div></section>
+ <section class="band"><div class="fvb"><div><h2>${t('synopsis')}</h2><p style="margin:0;font-size:17px">${esc(f.syn)}</p><dl class="facts"><dt>${t('director')}</dt><dd>${esc(f.director)}</dd><dt>${t('cast')}</dt><dd>${esc(f.cast.join(', '))}</dd><dt>${t('genre')}</dt><dd>${f.genres.map(gn).join(', ')}</dd><dt>${t('duration')}</dt><dd>${dur(f.dur)}</dd><dt>${t('age')}</dt><dd>${f.age}</dd><dt>${t('langs')}</dt><dd>${esc(f.langs.join(', '))}</dd><dt>${t('formats')}</dt><dd>${f.formats.join(', ')}</dd><dt>${t('release')}</dt><dd>${fmtDate(rel,{day:'numeric',month:'long',year:'numeric'})}</dd>${f.rating?`<dt>${t('rating')}</dt><dd>★ ${f.rating} / 10</dd>`:''}</dl></div>
+ <div id="sess"><h2>${t('sessions')}</h2>${f.status==='soon'?`<p class="hint">${t('coming')} ${fmtDate(rel,{day:'numeric',month:'long'})}</p>`:`<div class="dates" id="fdates">${dateButtons(S.fdi,has)}</div>${Object.keys(byC).length?Object.keys(byC).map(cid=>`<div class="hallg"><h3 style="font-size:17px;margin-bottom:4px">${esc(CIN[cid].name)}</h3><p class="hint" style="margin-bottom:10px">${esc(CIN[cid].addr)}</p><div class="times">${byC[cid].map(chip).join('')}</div></div>`).join(''):`<p class="empty">${t('noSessions')}</p>`}`}</div></div></section>`;
+}
+
+/* ---------- routing ---------- */
+function route(){
+ const h=location.hash.slice(1);const m=h.match(/^film-([a-z]+)$/);
+ if(m&&FILM[m[1]]){if($('#film').dataset.id!==m[1]){S.fdi=0;$('#film').dataset.id=m[1]}$('#home').hidden=true;$('#film').hidden=false;renderFilm(m[1]);window.scrollTo(0,0)}
+ else{const wasFilm=!$('#film').hidden;$('#film').hidden=true;$('#film').dataset.id='';$('#home').hidden=false;if(h&&h!=='top'){const el=document.getElementById(h);if(el)el.scrollIntoView()}else if(wasFilm)window.scrollTo(0,0)}
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- booking overlay ---------- */
+const ov=$('#ov');
+const closeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function openShow(id){
+ const s=SHOWS.get(id);if(!s||closed(s))return;
+ B={s,seats:[],hold:0,step:1,snacks:{},promo:false,pay:'card',name:store.get('name',''),phone:store.get('phone',''),email:'',ticket:null};
+ ov.hidden=false;document.body.style.overflow='hidden';renderOv();pres();
+ requestAnimationFrame(()=>{const h=$('.hall',ov);if(h)h.scrollLeft=(h.scrollWidth-h.clientWidth)/2});
+}
+function closeOv(){ov.hidden=true;document.body.style.overflow='';B=null;pres();renderList();if(!$('#film').hidden&&$('#film').dataset.id)renderFilm($('#film').dataset.id)}
+function seatLabel(id,kind){const r=id[0],n=id.slice(1);return `${t('row')} ${r}, ${kind==='love'?t('lovePair'):t('seat')} ${n}`}
+function othersHeld(sid){const set=new Set();peers.forEach(p=>{if(p.sameTab||!p.presence||p.presence.show!==sid||!Array.isArray(p.presence.held))return;p.presence.held.slice(0,8).forEach(x=>{if(typeof x==='string'&&SEAT_RE.test(x))set.add(x)})});return set}
+function watchers(sid){return peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.show===sid).length}
+function ovHead(){
+ const s=B.s;const st=[t('seats'),t('details2'),t('ticket')];
+ return `<div class="ovh"><button class="ib" data-act="close" aria-label="${t('back')}">${closeIcon}</button><div class="ovt"><b>${esc(s.f.title)}</b><span>${esc(s.c.short)}, ${esc(s.hall.n)} · ${dayName(s.di)} ${DATES[s.di].getDate()} ${fmtDate(DATES[s.di],{month:'short'})}, ${hm(s.t)} · ${s.fmt} · ${esc(s.lang)}</span></div><ol class="steps">${st.map((x,i)=>`<li class="${i+1===B.step?'on':''}">${i+1}. ${x}</li>`).join('')}</ol></div>`;
+}
+function liveLine(){
+ const s=B.s;const w=watchers(s.id);
+ const st=liveState==='live'?`<span class="pill"><i class="dot"></i>${t('live')}</span>`:liveState==='connecting'?`<span class="pill"><i class="dot off"></i>${t('connecting')}</span>`:liveState==='stale'?`<span class="pill"><i class="dot off"></i>${t('stale')}</span>`:`<span class="pill"><i class="dot off"></i>${t('liveOff')}</span>`;
+ return st+(w?`<span class="pill"><i class="dot" style="background:var(--held)"></i>${w} ${t('watching')}</span>`:'');
+}
+function hallHTML(){
+ const s=B.s,L0=layout(s.hall.type),tk=taken(s),hd=othersHeld(s.id);
+ const rows=L0.rows.map(r=>`<div class="rw"><span class="rl">${r.r}</span>${r.seats.map(st=>{const mine=B.seats.includes(st.id),sold=tk.has(st.id),held=!mine&&!sold&&hd.has(st.id);const cls=['seat',st.kind!=='std'?st.kind:'',st.gap?'gap':'',sold?'sold':'',held?'held':'',mine?'mine':''].join(' ');return `<button class="${cls}" data-seat="${st.id}" ${sold||held?'disabled':''} aria-pressed="${mine}" aria-label="${seatLabel(st.id,st.kind)}, ${sold?t('sold'):held?t('held'):money(seatPrice(s,st.kind))}" title="${seatLabel(st.id,st.kind)} · ${money(seatPrice(s,st.kind))}"></button>`}).join('')}<span class="rl">${r.r}</span></div>`).join('');
+ return `<div class="hallin" style="--s:${L0.size}px"><svg class="scr" viewBox="0 0 640 56" aria-hidden="true"><defs><linearGradient id="scrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--teal)" stop-opacity=".35"/><stop offset="1" stop-color="var(--teal)" stop-opacity="0"/></linearGradient></defs><path d="M20 30 Q320 -6 620 30 L600 56 Q320 24 40 56Z" fill="url(#scrg)"/><path d="M20 30 Q320 -6 620 30" fill="none" stroke="var(--teal)" stroke-width="4" stroke-linecap="round"/><text x="320" y="48" text-anchor="middle" font-size="13" fill="var(--mute)" letter-spacing="6">${t('screen')}</text></svg>${rows}</div>`;
+}
+function legend(){const s=B.s,L0=layout(s.hall.type);const kinds=new Set(L0.all.map(x=>x.kind));
+ return `<div class="legend"><span><i></i>${t('free')}</span><span><i style="background:var(--sold) linear-gradient(135deg,transparent 46%,var(--line) 46%,var(--line) 56%,transparent 56%);box-shadow:inset 0 0 0 1px var(--line)"></i>${t('sold')}</span><span><i style="background:var(--held)"></i>${t('held')}</span><span><i style="background:var(--teal)"></i>${t('mine')}</span>${kinds.has('love')?`<span><i style="width:30px;background:color-mix(in srgb,var(--red) 50%,var(--seat))"></i>${t('love')} · ${money(seatPrice(s,'love'))}</span>`:''}${kinds.has('vip')?`<span><i style="background:color-mix(in srgb,var(--red) 30%,var(--seat))"></i>${t('vip')}</span>`:''}</div>`}
+function seatKind(id){return layout(B.s.hall.type).all.find(x=>x.id===id)?.kind||'std'}
+function ticketsSum(){return B.seats.reduce((a,id)=>a+seatPrice(B.s,seatKind(id)),0)}
+function snacksSum(){return SNACKS.reduce((a,x)=>a+(B.snacks[x.id]||0)*x.p,0)}
+function holdHTML(){if(!B.hold)return '';const ms=Math.max(0,B.hold-Date.now());return `<div class="hold"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>${t('heldFor')} <b data-hold>${hm(Math.floor(ms/6e4)).slice(3)}:${String(Math.floor(ms/1e3)%60).padStart(2,'0')}</b></div>`}
+function sum1(){
+ return `<h3>${t('yourSeats')}</h3>${B.seats.length?'':`<p class="hint">${t('pick')}</p>`}<ul class="sl">${B.seats.map(id=>`<li><span>${seatLabel(id,seatKind(id))}</span><b>${money(seatPrice(B.s,seatKind(id)))}</b><button class="x" data-unseat="${id}" aria-label="Remove">${closeIcon.replace('stroke-width="2.4"','stroke-width="2" width="14" height="14"')}</button></li>`).join('')}</ul>${holdHTML()}<div class="tot"><span>${t('total')}</span><b>${money(ticketsSum())}</b></div><button class="btn" data-act="next" ${B.seats.length?'':'disabled'}>${t('cont')}</button>`;
+}
+function renderOv(){
+ if(!B)return;
+ if(B.step===1){
+  const prev=$('.hall',ov);const sl=prev?prev.scrollLeft:null;
+  ov.innerHTML=ovHead()+`<div class="stage"><section><div class="livebar" id="livebar">${liveLine()}</div><div class="hall" id="hall">${hallHTML()}</div>${legend()}</section><aside class="sum" id="sum">${sum1()}</aside></div>`;
+  if(sl!=null)$('.hall',ov).scrollLeft=sl;
+ }else if(B.step===2){
+  ov.innerHTML=ovHead()+`<div class="stage co"><section>
+  <h2>${t('snacks')}</h2><div class="snk" id="snk">${SNACKS.map(x=>`<div class="sn"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M10 14h24l-3 26H13z" fill="${x.c}"/><path d="M10 14h24l-1 6H11z" fill="#fff" opacity=".5"/><circle cx="16" cy="11" r="5" fill="#fff4d6"/><circle cx="23" cy="9" r="6" fill="#fff4d6"/><circle cx="30" cy="11" r="5" fill="#fff4d6"/></svg><div>${esc(x.n[lang])}<small>${money(x.p)}</small></div><div class="qty"><button data-snk="${x.id}" data-d="-1" aria-label="−">−</button><b>${B.snacks[x.id]||0}</b><button data-snk="${x.id}" data-d="1" aria-label="+">+</button></div></div>`).join('')}</div>
+  <h2>${t('you')}</h2><div class="fg"><label class="f">${t('name')}<input id="fName" autocomplete="name" value="${esc(B.name)}"></label><label class="f">${t('phone')}<span class="ph"><span>+998</span><input id="fPhone" inputmode="numeric" autocomplete="tel-national" maxlength="12" placeholder="90 123 45 67" value="${esc(B.phone)}"></span></label><label class="f">${t('email')}<input id="fEmail" type="email" autocomplete="email" value="${esc(B.email)}"></label></div><p class="err" id="ferr"></p>
+  <h2>${t('pay')}</h2><div class="pays">${[['card','card'],['wallet','wallet'],['box','box']].map(([k,l])=>`<label class="pay"><input type="radio" name="pay" value="${k}" ${B.pay===k?'checked':''}>${t(l)}</label>`).join('')}</div><p class="note">${t('demo')}</p>
+  </section><aside class="sum" id="sum">${sum2()}</aside></div>`;
+ }else{
+  ov.innerHTML=ovHead()+ticketHTML(B.ticket,true);
+ }
+}
+function sum2(){
+ const tsum=ticketsSum(),ssum=snacksSum(),disc=B.promo?Math.round(tsum*.1/1000)*1000:0;
+ return `<h3>${t('total')}</h3><ul class="sl"><li><span>${t('tickets2')} × ${B.seats.length}<br><span class="hint" style="font-size:14px">${B.seats.join(', ')}</span></span><b>${money(tsum)}</b></li>${SNACKS.filter(x=>B.snacks[x.id]).map(x=>`<li><span>${esc(x.n[lang])} × ${B.snacks[x.id]}</span><b>${money(x.p*B.snacks[x.id])}</b></li>`).join('')}${disc?`<li><span>${t('discount')}</span><b style="color:var(--teal)">−${money(disc)}</b></li>`:''}</ul>
+ <div class="promo"><input id="promo" placeholder="${t('promo')}" aria-label="${t('promo')}" ${B.promo?'value="PREMYERA10" disabled':''}><button class="btn ghost" data-act="promo" ${B.promo?'disabled':''}>${t('apply')}</button></div>${B.promo?`<p class="ok">${t('promoOk')}</p>`:''}
+ ${holdHTML()}<div class="tot"><span>${t('total')}</span><b>${money(tsum+ssum-disc)}</b></div><div class="btns"><button class="btn ghost" data-act="back">${t('back')}</button><button class="btn" data-act="confirm" style="flex:1">${t('confirm')}</button></div>`;
+}
+function qr(code){
+ const N=21,r=rng(code);let s='';const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#1c1214"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#f4e9d6"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#1c1214"/>`;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;if(r()<.5)s+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
+ return `<svg viewBox="-1 -1 23 23" role="img" aria-label="Code ${esc(code)}"><g fill="#1c1214">${s}</g>${fin(0,0)}${fin(14,0)}${fin(0,14)}</svg>`;
+}
+function ticketHTML(tk,fresh){
+ const f=FILM[tk.film]||FILMS[0];const d=new Date(tk.date+'T00:00:00');
+ return `<div class="tix">${fresh?`<h2>${t('ready')}</h2><p>${t('show')}</p>`:''}<div class="stub"><div class="l"><svg class="strip" viewBox="0 0 720 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art(f,720,110,true)}</svg><div class="info"><h3>${esc(f.title)}</h3><div class="tg"><div>${t('date')}<b>${fmtDate(d,{weekday:'short',day:'numeric',month:'short'})}</b></div><div>${t('time')}<b>${esc(tk.time)}</b></div><div>${t('hallW')}<b>${esc(tk.hall)}</b></div><div>${t('cinema')}<b>${esc(tk.cin)}</b></div><div>${t('seats')}<b>${esc(tk.seats.join(', '))}</b></div><div>${t('total')}<b>${money(tk.total)}</b></div></div>${tk.snacks?`<p style="margin:12px 0 0;font-size:14px;color:#7a6a64">${esc(tk.snacks)}</p>`:''}</div></div><div class="r">${qr(tk.code)}<span class="code">${esc(tk.code)}</span><small>${esc(tk.fmt)} · ${esc(tk.lang)} · ${esc(tk.name)}</small></div></div><p class="fine">${t('demoTicket')}${tk.local?' '+t('saveLocal'):''}</p><div class="acts" style="justify-content:center"><button class="btn" data-act="close">${t('another')}</button><button class="btn ghost" data-act="mytix">${t('myT')}</button></div></div>`;
+}
+function toggleSeat(id){
+ if(!B||B.step!==1)return;const i=B.seats.indexOf(id);
+ if(i>=0)B.seats.splice(i,1);else{if(B.seats.length>=8)return toast(t('max'));B.seats.push(id);if(!B.hold)B.hold=Date.now()+6e5}
+ if(!B.seats.length)B.hold=0;
+ const h=$('#hall');const sl=h.scrollLeft;h.innerHTML=hallHTML();h.scrollLeft=sl;$('#sum').innerHTML=sum1();pres();
+}
+async function confirm(){
+ const name=$('#fName').value.trim(),phone=$('#fPhone').value.replace(/\D/g,'');
+ if(name.length<2){$('#ferr').textContent=t('needName');$('#fName').focus();return}
+ if(phone.length!==9){$('#ferr').textContent=t('needPhone');$('#fPhone').focus();return}
+ store.set('name',name);store.set('phone',phone);
+ const s=B.s,ids=B.seats.slice();const btn=$('[data-act=confirm]');btn.disabled=true;
+ const tk0=taken(s);const clash=ids.find(x=>tk0.has(x));if(clash)return lost(clash);
+ let local=true;
+ if(DB&&canWrite){
+  try{
+   const refs=ids.map(x=>DB.collection('seats').doc(s.id+'~'+x));
+   for(let i=0;i<refs.length;i++){const a=await refs[i].acquire({holder:TAB,ttlMs:8000});if(!a.acquired)return lost(ids[i]);const g=await refs[i].get();if(g.exists)return lost(ids[i])}
+   for(let i=0;i<refs.length;i++)await refs[i].set({show:s.id,seat:ids[i],at:Date.now()});
+   local=false;
+  }catch(e){if(e&&(e.code==='invalid_argument'||e.code==='not_granted'))canWrite=false}
+ }
+ const tsum=ticketsSum(),disc=B.promo?Math.round(tsum*.1/1000)*1000:0;
+ const code='PR-'+(hash(s.id+ids.join()+Date.now())%2176782336).toString(36).toUpperCase().padStart(6,'0');
+ const tk={code,show:s.id,film:s.f.id,cin:s.c.short,hall:s.hall.n,date:s.dk,time:hm(s.t),fmt:s.fmt,lang:s.lang,seats:ids,snacks:SNACKS.filter(x=>B.snacks[x.id]).map(x=>`${x.n.en} × ${B.snacks[x.id]}`).join(', '),total:tsum+snacksSum()-disc,name,local:local&&!!DB,at:Date.now()};
+ myTickets.unshift(tk);store.set('tickets',myTickets.slice(0,40));updateTk();
+ B.ticket=tk;B.step=3;B.hold=0;B.seats=[];pres();renderOv();ov.scrollTop=0;
+}
+function lost(id){toast(`${seatLabel(id,seatKind(id))} ${t('taken')}`);B.seats=B.seats.filter(x=>x!==id);if(!B.seats.length)B.hold=0;B.step=1;renderOv();pres()}
+
+/* ---------- my tickets ---------- */
+const dr=$('#dr');
+function updateTk(){const n=myTickets.length;$('#tkN').hidden=!n;$('#tkN').textContent=n}
+function openTickets(){
+ dr.hidden=false;
+ dr.innerHTML=`<div class="drp" role="dialog" aria-modal="true" aria-label="${t('myT')}"><div class="drh"><h2>${t('myT')}</h2><button class="ib" data-act="drclose" aria-label="${t('back')}">${closeIcon}</button></div>${myTickets.length?myTickets.map((tk,i)=>{const f=FILM[tk.film]||FILMS[0];return `<button class="mt" data-tix="${i}"><span class="poster">${poster(f)}</span><span><b>${esc(f.title)}</b><span>${fmtDate(new Date(tk.date+'T00:00:00'),{weekday:'short',day:'numeric',month:'short'})}, ${esc(tk.time)} · ${esc(tk.cin)}</span><span>${esc(tk.hall)}: ${esc(tk.seats.join(', '))}</span><span>${esc(tk.code)}</span></span></button>`}).join(''):`<p class="empty">${t('noT')}</p>`}</div>`;
+}
+dr.addEventListener('click',e=>{if(e.target===dr||e.target.closest('[data-act=drclose]')){dr.hidden=true;return}const b=e.target.closest('[data-tix]');if(b){const tk=myTickets[+b.dataset.tix];if(!tk)return;dr.hidden=true;const s=SHOWS.get(tk.show)||{f:FILM[tk.film]||FILMS[0],c:{short:tk.cin},hall:{n:tk.hall,type:'std'},di:0,t:0,fmt:tk.fmt,lang:tk.lang};B={s,seats:[],hold:0,step:3,snacks:{},ticket:tk};ov.hidden=false;document.body.style.overflow='hidden';ov.innerHTML=`<div class="ovh"><button class="ib" data-act="close" aria-label="${t('back')}">${closeIcon}</button><div class="ovt"><b>${t('myT')}</b><span>${esc(tk.code)}</span></div></div>`+ticketHTML(tk,false)}});
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const g=e.target.closest('[data-show],[data-ev],[data-di],[data-tab],[data-remind],[data-reset],[data-lang],[data-seat],[data-unseat],[data-act],[data-snk]');if(!g)return;
+ const ds=g.dataset;
+ if(ds.show)return openShow(ds.show);
+ if(ds.ev){const f=FILM[ds.ev];const s=schedule(f.event.day).find(x=>x.f.id===f.id);if(s)openShow(s.id);return}
+ if(ds.di!=null){if(g.closest('#fdates')){S.fdi=+ds.di;renderFilm($('#film').dataset.id)}else{S.di=+ds.di;$('#dates').innerHTML=dateButtons(S.di);renderList()}return}
+ if(ds.tab){S.tab=ds.tab;renderFilters();renderList();return}
+ if(ds.remind){const id=ds.remind;reminders=reminders.includes(id)?reminders.filter(x=>x!==id):[...reminders,id];store.set('remind',reminders);renderSoon();if(!$('#film').hidden)renderFilm(id);return}
+ if(ds.reset!=null){Object.assign(S,{tab:'all',cin:'all',fmt:'all',gen:'all',q:''});$('#q').value='';renderFilters();renderList();return}
+ if(ds.lang){setLang(ds.lang);return}
+ if(ds.seat)return toggleSeat(ds.seat);
+ if(ds.unseat)return toggleSeat(ds.unseat);
+ if(ds.snk){const k=ds.snk;B.snacks[k]=Math.max(0,Math.min(10,(B.snacks[k]||0)+ +ds.d));g.parentElement.querySelector('b').textContent=B.snacks[k];$('#sum').innerHTML=sum2();return}
+ const a=ds.act;
+ if(a==='close')return closeOv();
+ if(a==='next'){B.step=2;renderOv();ov.scrollTop=0;return}
+ if(a==='back'){B.step=1;renderOv();return}
+ if(a==='promo'){const v=($('#promo').value||'').trim().toUpperCase();if(v==='PREMYERA10'){B.promo=true;$('#sum').innerHTML=sum2()}else toast(t('promoBad'));return}
+ if(a==='confirm')return confirm();
+ if(a==='mytix'){closeOv();openTickets();return}
+});
+ov.addEventListener('input',e=>{if(!B)return;if(e.target.id==='fName')B.name=e.target.value;if(e.target.id==='fPhone')B.phone=e.target.value;if(e.target.id==='fEmail')B.email=e.target.value;if(e.target.name==='pay')B.pay=e.target.value;if(e.target.id?.startsWith('f'))$('#ferr').textContent=''});
+ov.addEventListener('change',e=>{if(B&&e.target.name==='pay')B.pay=e.target.value});
+$('#tkBtn').onclick=openTickets;
+$('#fCin').onchange=e=>{S.cin=e.target.value;renderList()};
+$('#fFmt').onchange=e=>{S.fmt=e.target.value;renderList()};
+$('#fGen').onchange=e=>{S.gen=e.target.value;renderList()};
+let qT;$('#q').oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{S.q=e.target.value;renderList()},150)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!dr.hidden)dr.hidden=true;else if(!ov.hidden)closeOv()}});
+
+/* ---------- clock ---------- */
+setInterval(()=>{
+ tickCountdown();
+ if(B&&B.hold){const ms=B.hold-Date.now();if(ms<=0){B.seats=[];B.hold=0;B.step=1;renderOv();pres();toast(t('expired'))}else{const el=$('[data-hold]',ov);if(el)el.textContent=`${String(Math.floor(ms/6e4)).padStart(2,'0')}:${String(Math.floor(ms/1e3)%60).padStart(2,'0')}`}}
+},1000);
+
+/* ---------- language ---------- */
+function applyStatic(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));$('#tkBtn').setAttribute('aria-label',t('myT'))}
+function setLang(l){lang=L[l]?l:'en';store.set('lang',lang);applyStatic();renderAll();if(B){if(B.step===2){B.name=$('#fName')?.value??B.name;B.phone=$('#fPhone')?.value??B.phone}renderOv()}if(!dr.hidden)openTickets();updateOnline()}
+function renderAll(){renderHero();renderFilters();renderList();renderEvents();renderSoon();renderCinemas();route()}
+
+/* ---------- live: shared seats (db) + people choosing now (room) ---------- */
+function pres(){if(!ROOM)return;ROOM.presence(B&&B.step<3?{show:B.s.id,held:B.seats.slice(0,8)}:{show:null,held:null}).catch(()=>{})}
+function updateOnline(){const el=$('#online');const n=peers.filter(p=>p.kind==='viewer').length;el.hidden=!ROOM||n<1;el.classList.toggle('on',!el.hidden);el.lastElementChild.textContent=`${n} ${t('online')}`}
+function refreshLive(){
+ if(B&&B.step===1){
+  const tk=taken(B.s);const gone=B.seats.filter(x=>tk.has(x));
+  if(gone.length){B.seats=B.seats.filter(x=>!tk.has(x));if(!B.seats.length)B.hold=0;toast(`${seatLabel(gone[0],seatKind(gone[0]))} ${t('lostSeat')}`);pres()}
+  const h=$('#hall');if(h){const sl=h.scrollLeft;h.innerHTML=hallHTML();h.scrollLeft=sl;$('#sum').innerHTML=sum1()}
+  const lb=$('#livebar');if(lb)lb.innerHTML=liveLine();
+ }
+}
+let liveRaf=0;const liveSoon=()=>{if(liveRaf)return;liveRaf=requestAnimationFrame(()=>{liveRaf=0;refreshLive();if(!B){if(!$('#home').hidden)renderList();else if($('#film').dataset.id)renderFilm($('#film').dataset.id)}})};
+(async()=>{
+ if(!window.claude||typeof window.claude.use!=='function'){liveState='off';liveSoon();return}
+ const [db,room]=await Promise.all([window.claude.use('db').catch(()=>null),window.claude.use('room').catch(()=>null)]);
+ if(room){ROOM=room;try{room.onPeers(ch=>{peers=ch.peers||[];updateOnline();if(B&&B.step===1){const h=$('#hall');if(h){const sl=h.scrollLeft;h.innerHTML=hallHTML();h.scrollLeft=sl}const lb=$('#livebar');if(lb)lb.innerHTML=liveLine()}})}catch(e){}pres()}
+ if(!db){liveState='off';liveSoon();return}
+ DB=db;let timer=setTimeout(()=>{liveState='stale';liveSoon()},10000);
+ try{
+  db.collection('seats').onSnapshot(snap=>{
+   LIVE.clear();
+   snap.docs.forEach(d=>{const v=d.data();if(!v||typeof v.show!=='string'||typeof v.seat!=='string'||!SHOW_RE.test(v.show)||!SEAT_RE.test(v.seat))return;if(!LIVE.has(v.show))LIVE.set(v.show,new Set());LIVE.get(v.show).add(v.seat)});
+   if(!snap.metadata.fromCache){clearTimeout(timer);liveState='live'}
+   liveSoon();
+  },err=>{clearTimeout(timer);liveState='off';liveSoon()});
+ }catch(e){clearTimeout(timer);liveState='off';liveSoon()}
+})();
+
+applyStatic();renderAll();updateTk();
+}
+</script>
